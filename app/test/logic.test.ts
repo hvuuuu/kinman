@@ -61,6 +61,15 @@ it('đọc stdout bị cắt giữa dòng và bỏ qua dòng hỏng', () => {
   expect(ev).toEqual([{ ev: 'ready', port: 7 }]); expect(log).toHaveLength(2)
 })
 
+it('chỉ nhận sự kiện có đúng tiền tố của lần chạy', () => {
+  const ev: EngineEvent[] = []; const log: string[] = []
+  const r = new LineReader((e) => ev.push(e), (l) => log.push(l), '@KMdeadbeef ')
+  r.push('@KM {"ev":"ready","port":1}\n')
+  r.push('@KMdeadbeef {"ev":"ready","port":7}\n')
+  expect(ev).toEqual([{ ev: 'ready', port: 7 }])
+  expect(log).toEqual(['@KM {"ev":"ready","port":1}'])
+})
+
 it('file cài đặt hỏng không làm sai kiểu', () => {
   const m = merge(defaults('vi'), { modes: { game: 'fit', video: 'x' }, preset: 'max', custom: { height: 9999, fps: 30 }, display: '1;rm', monitor: 'C:', hud: 'yes', keys: 0, theme: 'hồng' })
   expect(m).toMatchObject({ modes: { video: 'auto', game: 'fit', portrait: 'auto' }, preset: 'max', custom: { height: 1080, fps: 30 }, display: '', monitor: '', hud: false, keys: true, theme: 'system' })
