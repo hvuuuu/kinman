@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { LoadWatch } from '../src/main/adapt'
-import { cleanName, effectiveTier, newPinId, qualityFor, sessionArgs } from '../src/main/args'
+import { cleanName, climb, effectiveTier, newPinId, qualityFor, sessionArgs } from '../src/main/args'
 import { type Clip, ClipShare } from '../src/main/clip'
 import { Control, type ControlEvent } from '../src/main/control'
 import { dataDir, storeDir } from '../src/main/migrate'
@@ -11,7 +11,7 @@ import { buildReport, redact } from '../src/main/report'
 import { type EngineEvent, LineReader } from '../src/main/protocol'
 import { defaults, merge } from '../src/main/settings'
 import { rates, sizeLabel, sizes, withSize } from '../src/shared/display'
-import { barPlace, coverage, cropFor, SAMPLES } from '../src/shared/geometry'
+import { barPlace, coverage, cropFor, overlayScale, SAMPLES } from '../src/shared/geometry'
 import { type Feed, Updater } from '../src/main/update'
 import type { Monitor, Stats } from '../src/shared/types'
 
@@ -31,6 +31,7 @@ describe('preset', () => {
     expect(effectiveTier(s, mon(1080))).toBe(1)
     expect(qualityFor({ ...s, autoTier: 2 }, mon(2160))).toMatchObject({ height: 1080, fps: 30 })
   })
+  it('mở lại app thì Tự động lên lại từng bậc, không kẹt ở mức thấp', () => { expect([2, 1, 0].map(climb)).toEqual([1, 0, 0]) })
   it('tên không thể bị hiểu thành tham số', () => {
     expect(cleanName('-hls')).toBe('hls'); expect(cleanName('  ')).toBe('Brimcast')
     expect(new TextEncoder().encode(cleanName('ế'.repeat(60))).length).toBeLessThanOrEqual(50)
@@ -141,6 +142,9 @@ it('thanh nhỏ nằm trong viền đen khi cầm dọc, giữa mép trên khi h
   expect(barPlace(st({ w: 2868, h: 1320, stretch: true }), 1920, 1080, 190)).toEqual({ x: 865, y: 0 })
   // viền đen hẹp hơn bảng nút thì để giữa, kẻo mở ra che mất hình
   expect(barPlace(st({ w: 1320, h: 2868 }), 1100, 1080, 190)).toEqual({ x: 455, y: 0 })
+  // màn lớn thì bảng nút phóng to theo, viền đen cũng phải rộng hơn
+  expect([1280, 1920, 2560, 3840, 7680].map(overlayScale)).toEqual([1, 1, 1.33, 2, 2])
+  expect(barPlace(st({ w: 1320, h: 2868 }), 1800, 1080, 190, 2).y).toBe(0)
   expect(barPlace(null, 1000, 600, 200)).toEqual({ x: 400, y: 0 })
 })
 

@@ -23,7 +23,7 @@ Có bản mới thì app tự tải về từ Releases rồi hiện nút **Cập
 
 App nhớ kiểu hình riêng cho ba tình huống: xem video, chơi game (và dùng app), cầm dọc. Đổi lúc đang xem gì thì chỉ áp dụng cho thứ đó.
 
-Phím trên cửa sổ hình: `F1` ẩn hoặc hiện hướng dẫn phím, `F2` số liệu, `F3` đổi kiểu hình, `F8` đổi chuột phím giữa iPhone và Windows (khi đã thiết lập điều khiển), `F11` toàn màn hình. Khi hình giật ở mức Tự động, app mời bấm `F5` để kết nối lại ở mức thấp hơn.
+Phím trên cửa sổ hình: `F1` ẩn hoặc hiện hướng dẫn phím, `F2` số liệu, `F3` đổi kiểu hình, `F8` đổi chuột phím giữa iPhone và Windows (khi đã thiết lập điều khiển), `F11` toàn màn hình. Khi hình giật ở mức Tự động, app mời bấm `F5` để kết nối lại ở mức thấp hơn; lần mở app sau sẽ tự thử lên lại. Không dùng điều khiển thì rê chuột trên hình là hiện **Menu** với các nút này.
 
 ## Điều khiển iPhone bằng chuột và phím
 
@@ -31,7 +31,7 @@ Không bắt buộc, thiết lập rồi mới bật. Cần iOS 27 trở lên, v
 
 1. Cài [Apple Devices](https://support.apple.com/118290) trên máy tính rồi mở lên một lần.
 2. Cắm iPhone, mở khoá và bấm **Tin cậy**.
-3. Trong Brimcast, mục **Điều khiển bằng chuột và phím**, bấm **Thiết lập bằng cáp**.
+3. Trong Brimcast, cạnh mục **Điều khiển bằng chuột và phím**, bấm **Thiết lập** rồi **Thiết lập bằng cáp**.
 4. Lần đầu, bật **Chế độ nhà phát triển** trên iPhone (**Cài đặt**, **Quyền riêng tư & Bảo mật**). iPhone khởi động lại; xác nhận bật rồi bấm thiết lập thêm lần nữa.
 5. Rút cáp, phản chiếu màn hình. Phần điều khiển tự nối.
 

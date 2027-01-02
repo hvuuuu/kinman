@@ -4,7 +4,6 @@ import './style.css'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Mode, State } from '../shared/types'
-import { barShown } from '../shared/geometry'
 import { text } from './i18n'
 
 const MODES: Mode[] = ['auto', 'fit', 'fill', 'stretch']      // đúng thứ tự phím M
@@ -16,15 +15,17 @@ function Hud() {
   const x = s.stats
   const t = text[s.settings.lang]
   const c = s.control
+  document.documentElement.style.zoom = String(s.scale)
   const live = c.phase === 'on' && !c.paused
   const told = c.error ? 'failed' : c.phase === 'on' ? (c.paused ? 'paused' : 'on') : 'connecting'
   return (
     <>
-    {c.toast && !s.toast && <div className={`hudbox toast${barShown(s) ? ' low' : ''}`}>
+    {s.away && !s.toast && !c.toast && <div className={`hudbox toast${s.bar ? ' low' : ''}`}><strong>{t.awayTitle}</strong><span className="why">{t.away}</span></div>}
+    {c.toast && !s.toast && <div className={`hudbox toast${s.bar ? ' low' : ''}`}>
       <strong>{t.controlToast[told]}</strong>
       <span className="why">{c.error ? t.controlErrors[c.error] : c.phase === 'on' ? `F8: ${c.paused ? t.keyResume : t.keyPause}` : t.controlSteps[c.step]}</span>
     </div>}
-    {s.toast && <div className={`hudbox toast${barShown(s) ? ' low' : ''}`}>
+    {s.toast && <div className={`hudbox toast${s.bar ? ' low' : ''}`}>
       <strong>{t.modes[s.toast.mode]}</strong>
       <span className="steps">{MODES.map((m) => <span key={m} className={m === s.toast!.mode ? 'on' : ''}>{t.modes[m]}</span>)}</span>
     </div>}

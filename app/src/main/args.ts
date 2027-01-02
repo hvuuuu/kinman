@@ -22,6 +22,9 @@ export function effectiveTier(s: Settings, m: Monitor | undefined): number {
   return Math.min(TIERS.length - 1, Math.max(floor, s.autoTier))
 }
 
+/** Mỗi lần mở app, "Tự động" thử lên lại một bậc: wifi yếu một lần không được giữ mức thấp mãi. */
+export const climb = (tier: number): number => Math.max(0, tier - 1)
+
 export function qualityFor(s: Settings, m: Monitor | undefined): Quality {
   switch (s.preset) {
     case 'smooth': return { height: 1080, fps: 60, lowLatency: true }

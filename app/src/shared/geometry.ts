@@ -51,13 +51,13 @@ export function place(stretch: boolean, w: number, h: number, crop: Crop, da: nu
   return { x: (1 - W) / 2 - l * sx, y: (1 - H) / 2 - t * sy, w: w * sx, h: h * sy }
 }
 
-/** Đang dùng điều khiển thì có thanh nhỏ trên hình */
-export const barShown = (s: State): boolean => s.phase === 'streaming' && !s.demo && s.control.available && s.settings.control && s.control.phone !== null
+/** Đang dùng điều khiển: thanh Menu luôn hiện trên hình, phím chữ không được đổi gì trong app */
+export const controlInUse = (s: State): boolean => s.phase === 'streaming' && !s.demo && s.control.available && s.settings.control && s.control.phone !== null
 
 /** Thanh nhỏ nằm trong viền đen bên phải nếu đủ chỗ, không thì giữa mép trên. Kết quả theo cỡ cửa sổ hình. */
-export function barPlace(s: State['stats'], W: number, H: number, w: number): { x: number; y: number } {
+export function barPlace(s: State['stats'], W: number, H: number, w: number, scale = 1): { x: number; y: number } {
   const side = s?.w && s.h ? W * place(s.stretch, s.w, s.h, s.crop, W / H).x : 0
-  return side >= 340 ? { x: Math.round(W - w - 16), y: 16 } : { x: Math.round((W - w) / 2), y: 0 }
+  return side >= 356 * scale ? { x: Math.round(W - w - 16), y: 16 } : { x: Math.round((W - w) / 2), y: 0 }
 }
 
 /** Phần màn hình có hình, 0..1 */
@@ -70,3 +70,6 @@ export function coverage(stretch: boolean, w: number, h: number, crop: Crop, bar
   const y1 = clamp(p.y + p.h - (bars[3] / h) * p.h)
   return (x1 - x0) * (y1 - y0)
 }
+
+/** Chữ trên hình to theo cửa sổ hình: màn 1920 trở xuống giữ nguyên, lớn hơn thì phóng dần, tối đa gấp đôi. */
+export const overlayScale = (W: number): number => Math.round(Math.min(2, Math.max(1, W / 1920)) * 100) / 100

@@ -6,9 +6,9 @@ import { app, BrowserWindow, clipboard, ClipboardItem, ipcMain, nativeImage, nat
 import electronUpdater from 'electron-updater'
 import { NAME } from '../shared/brand'
 import { CONTROL_ERRORS, CONTROL_STEPS, type ControlError, type ControlStep, type Mode, type Notice, type Press, PRESSES, type Sample, type Scene, type Settings, type State } from '../shared/types'
-import { barPlace, barShown } from '../shared/geometry'
+import { barPlace, controlInUse, overlayScale } from '../shared/geometry'
 import { LoadWatch } from './adapt'
-import { effectiveTier, liveOptions, newPinId, sessionArgs, TIERS } from './args'
+import { climb, effectiveTier, liveOptions, newPinId, sessionArgs, TIERS } from './args'
 import { type Clip, ClipShare } from './clip'
 import { Control, type ControlEvent } from './control'
 import { Engine } from './engine'
@@ -49,9 +49,10 @@ async function main(): Promise<void> {
 
   const state: State = {
     settings: load(settingsFile, app.getLocale().startsWith('vi') ? 'vi' : 'en'),
-    monitors: [], phase: 'starting', client: '', pin: '', stats: null, demo: null, needsReconnect: false, notice: null, offer: null, hint: false, toast: null, control: { available: false, phase: 'idle', step: 'start', phone: null, error: null, paused: false, focused: false, toast: false }, logSaved: '', version: app.getVersion(), store,
+    monitors: [], phase: 'starting', client: '', pin: '', stats: null, demo: null, needsReconnect: false, notice: null, offer: null, hint: false, toast: null, bar: false, scale: 1, away: false, control: { available: false, phase: 'idle', step: 'start', phone: null, error: null, paused: false, focused: false, toast: false }, logSaved: '', version: app.getVersion(), store,
     update: { phase: 'none', version: '', percent: 0, canInstall: false }
   }
+  state.settings.autoTier = climb(state.settings.autoTier)
   nativeTheme.themeSource = state.settings.theme      // CSS đọc qua prefers-color-scheme
   const watch = new LoadWatch()
   let win: BrowserWindow | null = null
@@ -85,11 +86,39 @@ async function main(): Promise<void> {
   })
   state.control.available = control.available
 
+  const videoDip = (v: { x: number; y: number; w: number; h: number }): Electron.Rectangle => {
+    const r = { x: v.x, y: v.y, width: v.w, height: v.h }
+    return process.platform === 'win32' ? screen.screenToDipRect(null, r) : r
+  }
+  /** Không dùng điều khiển thì thanh Menu chỉ hiện khi rê chuột trên hình, như trình xem video. */
+  let barUntil = 0
+  let lastMouse = ''
+  const overBar = (): boolean => {
+    if (!bar || bar.isDestroyed() || !bar.isVisible()) return false
+    const p = screen.getCursorScreenPoint(), b = bar.getBounds()
+    return p.x >= b.x && p.x < b.x + b.width && p.y >= b.y && p.y < b.y + b.height
+  }
+  setInterval(() => {
+    // hình không được chọn nghĩa là có thể bị app khác che, đừng hiện đè lên app đó
+    if (noWindow || state.phase !== 'streaming' || !video?.visible || controlInUse(state)) return
+    const p = screen.getCursorScreenPoint(), at = `${p.x},${p.y}`, r = videoDip(video)
+    const moved = at !== lastMouse && lastMouse !== ''
+    lastMouse = at
+    const inside = p.x >= r.x && p.x < r.x + r.width && p.y >= r.y && p.y < r.y + r.height
+    // đang mở bảng nút thì để yên chuột cũng không ẩn
+    if (moved ? overBar() || (inside && state.control.focused) : overBar() && barBox.h > 60 * state.scale) barUntil = Date.now() + 2500
+    if ((state.hint || Date.now() < barUntil) !== state.bar) push()
+  }, 200)
   const monitor = () => state.monitors.find((m) => m.id === state.settings.monitor) ?? state.monitors.find((m) => m.primary) ?? state.monitors[0]
   const push = (): void => {
+    if (video?.visible) { state.scale = overlayScale(videoDip(video).width) }
+    state.bar = controlInUse(state) || (state.phase === 'streaming' && (state.hint || Date.now() < barUntil))
     for (const w of [win, hud, bar]) if (w && !w.isDestroyed()) w.webContents.send('state', state)
     placeHud(); placeBar()
   }
+  /** Người dùng đã đóng cửa sổ app lúc đang chiếu: hình vẫn chạy, chiếu xong thì thoát hẳn. */
+  let closed = false
+  let awayTimer: NodeJS.Timeout | undefined
   const notice = (n: Notice | null): void => { state.notice = n; push() }
 
   function samplePath(s: Sample): string {
@@ -130,6 +159,7 @@ async function main(): Promise<void> {
   async function start(): Promise<void> {
     if (!engine.installed) { state.phase = 'failed'; notice('engine-missing'); return }
     video = null; links = 0; clearTimeout(idle)
+    if (win && !win.isDestroyed() && !win.isVisible() && closed) win.showInactive()      // cửa sổ đã đóng lúc chiếu mà giờ phải chờ iPhone lại
     Object.assign(state, { phase: 'starting', stats: null, client: '', needsReconnect: false }); offer(null); hint(0); toast(null); showPin('')
     push()
     clearTimeout(pinEnd); pinUsed = false
@@ -213,7 +243,7 @@ async function main(): Promise<void> {
       else controlIdle ??= setTimeout(() => { controlIdle = undefined; control.send({ cmd: 'disconnect' }) }, 15000)
     }
     // 2: chuột phím ở Windows nhưng người này có dùng điều khiển, nên phím chữ không được đổi gì trong app
-    const on = c.phase === 'on' && !c.paused && mirroring ? '1' : barShown(state) ? '2' : '0'
+    const on = c.phase === 'on' && !c.paused && mirroring ? '1' : controlInUse(state) ? '2' : '0'
     if (on !== sentControl) { sentControl = on; engine.send('control', on) }
     void shareClip()
   }
@@ -235,7 +265,7 @@ async function main(): Promise<void> {
       const first = c.phase === 'setup' && e.name !== null
       c.phone = e.name
       // vừa thiết lập xong là muốn dùng
-      if (first) { c.error = null; state.settings.control = true; save(settingsFile, state.settings) }
+      if (first) { c.error = null; state.notice = 'control-ready'; state.settings.control = true; save(settingsFile, state.settings) }
     } else if (e.ev === 'failed') {
       log(`điều khiển lỗi ${e.code}: ${e.detail}`)
       c.error = CONTROL_ERRORS.includes(e.code as ControlError) ? (e.code as ControlError) : 'unknown'
@@ -283,6 +313,8 @@ async function main(): Promise<void> {
         else idle = setTimeout(() => {
           if (state.phase !== 'streaming') return
           state.phase = 'waiting'; state.stats = null; offer(null); hint(0); toast(null); syncControl(); push()
+          // mất mạng thì người dùng còn muốn chiếu lại: mở cửa sổ lên để báo, đừng thoát
+          if (closed && !state.needsReconnect) { if (state.notice === 'lost') win?.show(); else { app.quit(); return } }
           updater.resume()
           if (state.needsReconnect && !state.demo) void start()
         }, links > 0 ? 2500 : 0)
@@ -316,7 +348,7 @@ async function main(): Promise<void> {
       case 'key':
         if (e.key === 'stats' || e.key === 'keys' || e.key === 'control') press(e.key)
         else if (e.key === 'lower') { if (state.offer) { state.notice = null; void start() } }
-        else { state.demo = null; void start() }      // đóng cửa sổ hình = ngắt kết nối
+        else disconnect()      // đóng cửa sổ hình
         break
       case 'focus': state.control.focused = e.on; void shareClip(); push(); raise(); break
       case 'error':
@@ -325,6 +357,8 @@ async function main(): Promise<void> {
         break
     }
   }
+
+  function disconnect(): void { state.demo = null; if (closed) app.quit(); else void start() }
 
   /** Phím tắt và nút trên hình đi chung một đường, nên luôn làm cùng một việc. */
   function press(what: Press): void {
@@ -339,6 +373,7 @@ async function main(): Promise<void> {
       const next: Record<Mode, Mode> = { auto: 'fit', fit: 'fill', fill: 'stretch', stretch: 'auto' }
       if (scene) void apply({ modes: { ...s.modes, [scene]: next[s.modes[scene]] } })
     } else if (what === 'open') { if (win?.isMinimized()) win.restore(); win?.show(); win?.moveTop(); win?.focus() }
+    else if (what === 'disconnect') disconnect()
     else if (state.control.phase === 'on') control.send({ cmd: 'action', name: what })
   }
 
@@ -388,10 +423,9 @@ async function main(): Promise<void> {
   function placeHud(): void {
     if (!hud || hud.isDestroyed() || noWindow) return
     const v = video
-    if (!v?.visible || (!state.settings.hud && !state.offer && !(state.hint && state.settings.keys) && !state.toast && !state.control.toast) || v.w < 300) { if (hud.isVisible()) hud.hide(); return }
-    const r = { x: v.x, y: v.y, width: v.w, height: v.h }
-    const dip = process.platform === 'win32' ? screen.screenToDipRect(null, r) : r
-    const b = { x: Math.round(dip.x) + 16, y: Math.round(dip.y) + 16, width: Math.round(dip.width) - 32, height: state.offer || dip.width < 1412 ? 420 : 165 }
+    if (!v?.visible || (!state.settings.hud && !state.offer && !(state.hint && state.settings.keys) && !state.toast && !state.control.toast && !state.away) || v.w < 300) { if (hud.isVisible()) hud.hide(); return }
+    const dip = videoDip(v)
+    const b = { x: Math.round(dip.x) + 16, y: Math.round(dip.y) + 16, width: Math.round(dip.width) - 32, height: Math.round((state.offer || dip.width < 1832 ? 460 : 200) * state.scale) }
     const c = hud.getBounds()
     if (c.x !== b.x || c.y !== b.y || c.width !== b.width || c.height !== b.height) hud.setBounds(b)
     if (!hud.isVisible()) { hud.showInactive(); hud.setAlwaysOnTop(true, 'screen-saver') }
@@ -402,10 +436,9 @@ async function main(): Promise<void> {
   function placeBar(): void {
     if (!bar || bar.isDestroyed() || noWindow) return
     const v = video
-    if (!v?.visible || v.w < 300 || !barShown(state)) { if (bar.isVisible()) bar.hide(); return }
-    const r = { x: v.x, y: v.y, width: v.w, height: v.h }
-    const dip = process.platform === 'win32' ? screen.screenToDipRect(null, r) : r
-    const at = barPlace(state.stats, dip.width, dip.height, barBox.w)
+    if (!v?.visible || v.w < 300 || !state.bar) { if (bar.isVisible()) bar.hide(); return }
+    const dip = videoDip(v)
+    const at = barPlace(state.stats, dip.width, dip.height, barBox.w, state.scale)
     const b = { x: Math.round(dip.x) + at.x, y: Math.round(dip.y) + at.y, width: barBox.w, height: barBox.h }
     const c = bar.getBounds()
     if (c.x !== b.x || c.y !== b.y || c.width !== b.width || c.height !== b.height) bar.setBounds(b)
@@ -416,13 +449,9 @@ async function main(): Promise<void> {
     if (noWindow) return
     for (const w of [hud, bar]) if (w && !w.isDestroyed() && w.isVisible()) w.moveTop()
   }
-  ipcMain.handle('bar-over', () => {
-    if (!bar?.isVisible()) return false
-    const p = screen.getCursorScreenPoint(), b = bar.getBounds()
-    return p.x >= b.x && p.x < b.x + b.width && p.y >= b.y && p.y < b.y + b.height
-  })
+  ipcMain.handle('bar-over', overBar)
   ipcMain.on('bar-size', (e, w: number, h: number) => {
-    if (e.sender !== bar?.webContents || !(w > 0 && w < 1000 && h > 0 && h < 1000)) return
+    if (e.sender !== bar?.webContents || !(w > 0 && w < 1600 && h > 0 && h < 1600)) return
     barBox = { w: Math.ceil(w), h: Math.ceil(h) }; placeBar()
     // moveTop làm hiện cả cửa sổ đang ẩn mà trang bên trong không hay biết: thanh trống trơn, bấm xuyên qua
     if (bar.isVisible()) bar.moveTop()
@@ -451,8 +480,15 @@ async function main(): Promise<void> {
     w.webContents.on('will-navigate', (ev) => ev.preventDefault())
   }
   win.once('ready-to-show', () => { if (!noWindow) win?.show() })
+  win.on('close', (ev) => {
+    if (quitting || state.phase !== 'streaming' || state.demo) return
+    ev.preventDefault(); win?.hide()
+    closed = state.away = true; push()
+    clearTimeout(awayTimer); awayTimer = setTimeout(() => { state.away = false; push() }, 6000)
+  })
+  win.on('show', () => { closed = state.away = false; push() })
   win.on('closed', () => { win = null; app.quit() })
-  app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus() } })
+  app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus() } })
   app.on('window-all-closed', () => app.quit())
   app.on('before-quit', (ev) => {
     if (quitting) return
@@ -619,6 +655,19 @@ async function main(): Promise<void> {
         state.control.paused = true; await clipboard.writeText('đang ở Windows'); const paused = await share()
         res.clip = { got, echo, text, image, side, imageEcho, secret, hidden, paused }
       } catch (e) { res.clip = { error: String(e) } }
+      // không có phần điều khiển (bản Store): rê chuột trên hình thì hiện thanh, để yên thì tự ẩn
+      Object.assign(state.control, { available: false, phase: 'idle' }); hint(0); push(); await wait(600)
+      try {
+        const r = videoDip(video!), x = r.x + r.width / 2, y = r.y + r.height / 2
+        await click(x, y); const gone = await until(() => !bar?.isVisible(), 8000)
+        await click(x + 30, y + 20)
+        const shown = await until(() => !!bar?.isVisible(), 2000); await snap(bar, 'bar-plain')
+        // đóng cửa sổ app lúc đang chiếu: hình còn nguyên, mở lại được từ Menu
+        win?.close(); await wait(500)
+        const gone2 = [win?.isVisible(), state.away, video?.visible]; await snap(hud, 'hud-away')
+        press('open'); await wait(500); res.away = [...gone2, win?.isVisible(), state.away]
+        res.barPlain = { gone, shown, hidden: await until(() => !bar?.isVisible(), 6000) }
+      } catch (e) { res.barPlain = { error: String(e), seen } }
       Object.assign(state.control, keep); await apply({ control: false, clipboard: false, hud: hudWas })
     }
     state.demo = null; await apply({ pin: true }); await start()

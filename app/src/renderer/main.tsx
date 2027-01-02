@@ -2,7 +2,7 @@ import '@fontsource/be-vietnam-pro/400.css'
 import '@fontsource/be-vietnam-pro/500.css'
 import '@fontsource/be-vietnam-pro/600.css'
 import './style.css'
-import { type ReactNode, useEffect, useState } from 'react'
+import { Fragment, type ReactNode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Mode, Monitor, Preset, Sample, Scene, Settings, State, Theme } from '../shared/types'
 import { SCENE_OF } from '../shared/geometry'
@@ -12,12 +12,16 @@ import { Stage } from './Stage'
 
 const api = window.brimcast
 const MODES: Mode[] = ['auto', 'fit', 'fill', 'stretch']
+/** mỗi tình huống một kiểu hình riêng, xem trước bằng mẫu tương ứng */
+const TABS: Sample[] = ['video', 'full', 'portrait']
 const PRESETS: Preset[] = ['auto', 'smooth', 'sharp', 'max', 'custom']
 const set = (p: Partial<Settings>): void => void api.set(p)
 
 function App() {
   const [s, setS] = useState<State | null>(null)
   const [sample, setSample] = useState<Sample>('video')
+  /** bản mới mà người dùng đã bấm Để sau */
+  const [skipped, setSkipped] = useState('')
   useEffect(() => { void api.get().then(setS); return api.onState(setS) }, [])
   const lang = s?.settings.lang
   useEffect(() => { if (lang) document.documentElement.lang = lang }, [lang])
@@ -29,26 +33,44 @@ function App() {
   // đang chiếu thật thì sửa cho thứ đang xem, còn lại sửa cho mẫu đang chọn
   const scene: Scene = s.phase === 'streaming' && !s.demo && s.stats?.scene ? s.stats.scene : SCENE_OF[s.demo ?? sample]
   const mode = s.settings.modes[scene]
+  const live = s.phase === 'streaming' && !s.demo
   return (
     <main>
       <section className="view">
-        <Status s={s} t={t} />
-        <Stage s={s} t={t} sample={s.demo ?? sample} mode={mode} da={da} />
-        <p className="scene" id="scene">{t.sceneLabel[scene]}</p>
+        <Status s={s} t={t} skipped={skipped} skip={setSkipped} />
+        {(s.phase === 'waiting' || s.phase === 'starting') && !s.demo && <Connect s={s} t={t} />}
+        {live
+          ? <p className="scene" id="scene">{t.sceneLabel[scene]}</p>
+          : <div className="tabs" id="scene" role="group" aria-label={t.sampleLabel}>{TABS.map((k) => <button key={k} type="button" aria-pressed={SCENE_OF[k] === scene} onClick={() => pick(k)}>{t.samples[k]}</button>)}</div>}
+        <Stage s={s} t={t} sample={s.demo ?? sample} mode={mode} da={da} small={!live} />
         <div className="modes" role="radiogroup" aria-labelledby="scene">
           {MODES.map((m) => (
             <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => set({ modes: { ...s.settings.modes, [scene]: m } })}>{t.modes[m]}</button>
           ))}
         </div>
-        <p className="hint center">{t.modeHint[mode]}</p>
-        {s.phase === 'streaming' && !s.demo ? <Live s={s} t={t} /> : <Idle s={s} t={t} sample={s.demo ?? sample} pick={pick} />}
+        <p className="hint center">{mode === 'auto' ? t.autoMode[scene] : t.modeHint[mode]}</p>
+        {live ? <Live s={s} t={t} /> : <Idle s={s} t={t} sample={s.demo ?? sample} />}
       </section>
-      <aside><Panel s={s} t={t} mon={mon} /></aside>
+      <aside><Panel s={s} t={t} mon={mon} skipped={skipped} /></aside>
     </main>
   )
 }
 
-function Status({ s, t }: { s: State; t: Text }) {
+function Connect({ s, t }: { s: State; t: Text }) {
+  return (
+    <div className="connect">
+      <ol>{t.steps.map((x) => <li key={x}>{x}</li>)}<li>{t.pick(s.settings.name)}</li></ol>
+      {s.phase === 'starting' && <p className="hint">{t.slowStart}</p>}
+      <details><summary>{t.helpTitle}</summary><ul>{t.help.map((x) => <li key={x}>{x}</li>)}</ul></details>
+    </div>
+  )
+}
+
+function Status({ s, t, skipped, skip }: { s: State; t: Text; skipped: string; skip(v: string): void }) {
+  const reconnect = s.needsReconnect && s.phase === 'streaming'
+  const [later, setLater] = useState(false)
+  useEffect(() => { if (!reconnect) setLater(false) }, [reconnect])
+  const lower = s.notice === 'downgraded'
   return (
     <header>
       <h1><span className={`dot ${s.phase}`} />{t[s.phase]}{s.phase === 'streaming' && s.client && !s.demo ? <small>{s.client}</small> : null}</h1>
@@ -65,8 +87,8 @@ function Status({ s, t }: { s: State; t: Text }) {
           <button type="button" onClick={() => void api.dismiss()}>{t.close}</button>
         </div>
       )}
-      {s.notice && (
-        <div className="notice" role="alert">
+      {s.notice && !(lower && reconnect) && (
+        <div className={`notice${s.notice === 'control-ready' ? ' good' : ''}`} role="alert">
           <p>{t.notices[s.notice]}</p>
           {s.phase === 'failed'
             ? <span className="acts"><button type="button" onClick={() => void api.saveLog()}>{t.saveLog}</button><button type="button" onClick={() => void api.reconnect()}>{t.retry}</button></span>
@@ -79,44 +101,37 @@ function Status({ s, t }: { s: State; t: Text }) {
           <span className="acts"><button type="button" onClick={() => void api.openHelp('issues')}>{t.openIssue}</button><button type="button" onClick={() => void api.dismiss()}>{t.close}</button></span>
         </div>
       )}
-      <UpdateNotice s={s} t={t} />
-      {s.needsReconnect && s.phase === 'streaming' && (
-        <div className="notice" role="status"><p>{t.reconnectNeeded}</p><button type="button" onClick={() => void api.reconnect()}>{t.reconnect}</button></div>
+      {s.update.version !== skipped && <UpdateNotice s={s} t={t} skip={skip} />}
+      {reconnect && !later && (
+        <div className="notice" role="status">
+          <p>{lower ? t.lowerNeeded : t.reconnectNeeded}</p>
+          <span className="acts"><button type="button" onClick={() => void api.reconnect()}>{t.reconnect}</button><button type="button" onClick={() => { setLater(true); if (lower) void api.dismiss() }}>{t.later}</button></span>
+        </div>
       )}
     </header>
   )
 }
 
-function UpdateNotice({ s, t }: { s: State; t: Text }) {
+function UpdateNotice({ s, t, skip }: { s: State; t: Text; skip(v: string): void }) {
   const { phase, version, percent, canInstall } = s.update
   if (phase !== 'ready' && phase !== 'installing' && phase !== 'available' && phase !== 'downloading') return null
   const live = s.phase === 'streaming' && !s.demo
   return (
     <div className="notice update" role="status">
       <p>{phase === 'downloading' ? t.downloading(version, percent) : <>{t.updateFound(version)}{canInstall && ` ${live ? t.updateLive : t.updateHow}`}</>}</p>
-      {phase !== 'downloading' && <button type="button" disabled={phase === 'installing'} onClick={() => void api.update()}>{phase === 'installing' ? t.updating : canInstall ? t.updateNow : t.download}</button>}
+      {phase !== 'downloading' && <span className="acts">
+        <button type="button" disabled={phase === 'installing'} onClick={() => void api.update()}>{phase === 'installing' ? t.updating : canInstall ? t.updateNow : t.download}</button>
+        {phase !== 'installing' && <button type="button" onClick={() => skip(version)}>{t.later}</button>}
+      </span>}
     </div>
   )
 }
 
-function Idle({ s, t, sample, pick }: { s: State; t: Text; sample: Sample; pick(x: Sample): void }) {
+function Idle({ s, t, sample }: { s: State; t: Text; sample: Sample }) {
   return (
     <div className="idle">
-      <div className="try">
-        <label>{t.sampleLabel}
-          <select value={sample} onChange={(e) => pick(e.target.value as Sample)}>
-            {(Object.keys(t.samples) as Sample[]).map((k) => <option key={k} value={k}>{t.samples[k]}</option>)}
-          </select>
-        </label>
-        <button type="button" disabled={s.phase === 'failed'} onClick={() => void api.demo(s.demo ? null : sample)}>{s.demo ? t.stopTry : t.tryIt}</button>
-      </div>
-      {!s.demo && (
-        <>
-          <ol>{t.steps.map((x) => <li key={x}>{x}</li>)}<li><strong>{t.pick(s.settings.name)}</strong></li></ol>
-          <details><summary>{t.helpTitle}</summary><ul>{t.help.map((x) => <li key={x}>{x}</li>)}</ul></details>
-          <p className="hint">{t.drm}</p>
-        </>
-      )}
+      <div className="try"><button type="button" disabled={s.phase === 'failed'} onClick={() => void api.demo(s.demo ? null : sample)}>{s.demo ? t.stopTry : t.tryIt}</button></div>
+      {!s.demo && <p className="hint center">{t.drm}</p>}
       {s.demo && s.stats && <Live s={s} t={t} />}
     </div>
   )
@@ -135,7 +150,7 @@ function Live({ s, t }: { s: State; t: Text }) {
         <div><dt>{t.lost}</dt><dd>{x.dropped} {t.perSec}</dd></div>
       </dl>
       {!s.demo && <><p className="hint">{t.still}</p><button type="button" onClick={() => void api.reconnect()}>{t.disconnect}</button></>}
-      <p className="hint">{s.control.phase === 'on' && !s.control.paused && !s.demo ? t.controlKeys : t.keys}</p>
+      <p className="hint">{t.keys}</p>
     </div>
   )
 }
@@ -146,13 +161,15 @@ function Check({ on, set: change, label, hint }: { on: boolean; set(v: boolean):
   )
 }
 
-function Panel({ s, t, mon }: { s: State; t: Text; mon: Monitor | undefined }) {
+function Panel({ s, t, mon, skipped }: { s: State; t: Text; mon: Monitor | undefined; skipped: string }) {
   const c = s.settings
   const top = mon ? Math.max(mon.h, ...mon.modes.map((m) => m[1])) : 2160
   const no4k = top < 1440
   const tier = Math.max(no4k ? 1 : 0, c.autoTier)
+  /** đã tự hạ xuống dưới mức cao nhất mà màn này dùng được */
+  const lowered = c.preset === 'auto' && tier > (no4k ? 1 : 0)
   const hint = (p: Preset): ReactNode =>
-    p === 'auto' ? t.autoHint(tier === 0 ? 2160 : 1080, tier === 2 ? 30 : 60) : no4k && (p === 'sharp' || p === 'max') ? t.no4k : t.presetHint[p]
+    p === 'auto' ? (lowered ? t.autoLow : t.autoHint)(tier === 0 ? 2160 : 1080, tier === 2 ? 30 : 60) : no4k && (p === 'sharp' || p === 'max') ? t.no4k : t.presetHint[p]
   const now = parseDisplay(c.display)
   const home = mon && homeOf(mon)
   const size = now ?? home
@@ -161,14 +178,13 @@ function Panel({ s, t, mon }: { s: State; t: Text; mon: Monitor | undefined }) {
   const resize = (v: string): void => { const [w, h] = v.split('x').map(Number); set({ display: mon && w && h ? withSize(mon, c.display, w, h) : '' }) }
   return (
     <>
-      {s.control.available && <ControlBox s={s} t={t} />}
       <fieldset>
         <legend>{t.quality}</legend>
         {PRESETS.map((p) => (
-          <label key={p} className="radio">
+          <Fragment key={p}><label className="radio">
             <input type="radio" name="preset" checked={c.preset === p} disabled={no4k && (p === 'sharp' || p === 'max')} onChange={() => set({ preset: p })} />
             <span>{t.presets[p]}{hint(p) && <small>{hint(p)}</small>}</span>
-          </label>
+          </label>{p === 'auto' && lowered && <button type="button" className="plain forget" onClick={() => set({ preset: 'auto' })}>{t.autoRetry}</button>}</Fragment>
         ))}
         {c.preset === 'custom' && (
           <div className="custom">
@@ -186,6 +202,7 @@ function Panel({ s, t, mon }: { s: State; t: Text; mon: Monitor | undefined }) {
           </div>
         )}
       </fieldset>
+      {s.control.available && <ControlBox s={s} t={t} />}
       <fieldset>
         <legend>{t.screen}</legend>
         <select aria-label={t.screen} value={mon?.id ?? ''} onChange={(e) => set({ monitor: e.target.value })}>
@@ -227,7 +244,7 @@ function Panel({ s, t, mon }: { s: State; t: Text; mon: Monitor | undefined }) {
       </details>
       <footer>
         <span>{s.version}</span>
-        {!s.store && <Check4Update s={s} t={t} />}
+        {!s.store && <Check4Update s={s} t={t} skipped={skipped} />}
         <button type="button" onClick={() => void api.openHelp('repo')}>{t.source}</button>
         <button type="button" onClick={() => void api.saveLog()}>{t.report}</button>
       </footer>
@@ -241,6 +258,10 @@ function ControlBox({ s, t }: { s: State; t: Text }) {
   const busy = c.phase === 'setup'
   const now = c.phase === 'connecting' ? t.controlSteps[c.step] : c.phase === 'on' ? t.controlState[c.paused ? 'paused' : 'live'] : t.controlState[on ? 'wait' : 'off']
   const setup = <button type="button" className={c.phone === null ? '' : 'plain'} disabled={busy} onClick={() => void api.control('setup')}>{c.phone === null ? t.controlSetup : t.controlAgain}</button>
+  const [open, setOpen] = useState(false)
+  if (c.phone === null && !open && !busy && !c.error) return (
+    <div className="row"><span>{t.control}<small>{t.controlNeeds}</small></span><button type="button" onClick={() => setOpen(true)}>{t.controlOpen}</button></div>
+  )
   return (
     <fieldset>
       <legend>{t.control}</legend>
@@ -259,8 +280,9 @@ function ControlBox({ s, t }: { s: State; t: Text }) {
   )
 }
 
-function Check4Update({ s, t }: { s: State; t: Text }) {
-  const { phase } = s.update
+function Check4Update({ s, t, skipped }: { s: State; t: Text; skipped: string }) {
+  const { phase, version, canInstall } = s.update
+  if (version && version === skipped && (phase === 'available' || phase === 'ready')) return <button type="button" onClick={() => void api.update()}>{canInstall ? t.updateTo(version) : t.download}</button>
   if (phase === 'checking') return <span>{t.checking}</span>
   if (phase !== 'none' && phase !== 'failed' && phase !== 'latest') return null
   return <>{phase === 'latest' && <span>{t.latest}</span>}<button type="button" className="check" onClick={() => void api.update()}>{phase === 'failed' ? t.checkFailed : t.check}</button></>

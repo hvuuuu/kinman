@@ -27,7 +27,7 @@ It is free and open source, with no ads and no account, and there is no app to i
 
 - **Fills the screen.** Black bars are detected and cropped live. Widescreen films keep their proportions.
 - **Remembers how you watch.** Videos, games and upright use each keep their own picture mode.
-- **Up to 4K at 60 fps.** Pick a preset or set the resolution and frame rate yourself. If the PC or wifi can't keep up, Auto asks for less at the next connection.
+- **Up to 4K at 60 fps.** Pick a preset or set the resolution and frame rate yourself. If the PC or wifi can't keep up, Auto asks for less at the next connection, and tries higher again the next time you open the app.
 - **Control from the PC.** Click, swipe, scroll and type on the iPhone with your mouse and keyboard, over wifi. Optional, see [below](#control-the-iphone).
 - **Works with your monitor.** Choose the screen and its display mode. Your original mode comes back afterwards.
 - **Asks for a PIN, if you want.** With the option on, an iPhone enters the code shown on the PC the first time it connects, or every time if you prefer. Handy on a shared network.
@@ -55,7 +55,7 @@ Optional, and off until you set it up. You need iOS 27 or later, and a cable for
 
 1. Install [Apple Devices](https://support.apple.com/118290) on the PC and open it once.
 2. Plug in the iPhone, unlock it and tap **Trust**.
-3. In Brimcast, under **Mouse and keyboard control**, choose **Set up with a cable**.
+3. In Brimcast, next to **Mouse and keyboard control**, choose **Set up**, then **Set up with a cable**.
 4. The first time, turn on **Developer Mode** on the iPhone (**Settings**, **Privacy & Security**). The iPhone restarts. Confirm Developer Mode, then run the setup again.
 5. Unplug the cable and start Screen Mirroring. Control connects by itself.
 
@@ -70,7 +70,7 @@ Optional, and off until you set it up. You need iOS 27 or later, and a cable for
 
 **Copy and paste.** Turn on **Share copy and paste with the iPhone** in the same section. Copy on the PC, click the picture and paste on the iPhone with `Ctrl`+`V`. What you copy on the iPhone can be pasted in Windows right away. It works with text and with PNG or JPEG pictures, and only while control is connected. Passwords that a password manager marks as private are not sent.
 
-The bar on the picture shows who has the mouse and keyboard. Click it for a menu with the same actions.
+The bar on the picture shows who has the mouse and keyboard. Click it for a menu with the same actions. Without control, the same menu appears when you move the mouse over the picture.
 
 Good to know:
 
