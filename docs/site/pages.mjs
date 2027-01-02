@@ -4,11 +4,11 @@ const download = (label) => `<a class="btn" href="${DL}" data-dl>${label}</a>`
 
 export const ui = {
   en: {
-    name: 'English', locale: 'en_US', skip: 'Skip to content', nav: 'Main', theme: 'Theme', themes: ['System', 'Light', 'Dark'], control: 'Control iPhone from PC', source: 'Source code', releases: 'All versions', report: 'Report a problem', privacy: 'Privacy',
+    name: 'English', locale: 'en_US', skip: 'Skip to content', nav: 'Main', theme: 'Switch between light and dark', control: 'Control iPhone from PC', source: 'Source code', releases: 'All versions', report: 'Report a problem', privacy: 'Privacy',
     legal: 'Brimcast is free software under the GPL-3.0-or-later license. It is not affiliated with Apple. AirPlay and iPhone are trademarks of Apple Inc.'
   },
   vi: {
-    name: 'Tiếng Việt', locale: 'vi_VN', skip: 'Tới nội dung', nav: 'Chính', theme: 'Giao diện', themes: ['Hệ thống', 'Sáng', 'Tối'], control: 'Điều khiển iPhone từ máy tính', source: 'Mã nguồn', releases: 'Các phiên bản', report: 'Báo lỗi', privacy: 'Quyền riêng tư',
+    name: 'Tiếng Việt', locale: 'vi_VN', skip: 'Tới nội dung', nav: 'Chính', theme: 'Đổi giao diện sáng, tối', control: 'Điều khiển iPhone từ máy tính', source: 'Mã nguồn', releases: 'Các phiên bản', report: 'Báo lỗi', privacy: 'Quyền riêng tư',
     legal: 'Brimcast là phần mềm tự do theo giấy phép GPL-3.0-or-later, không liên quan tới Apple. AirPlay và iPhone là nhãn hiệu của Apple Inc.'
   }
 }

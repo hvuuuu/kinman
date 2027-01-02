@@ -11,12 +11,15 @@ for (const a of document.querySelectorAll('[data-dl]')) a.addEventListener('clic
 })
 // Đã tự bấm đổi hình thì không chạy lại đoạn mở màn
 document.querySelector('.demo')?.addEventListener('change', (e) => e.currentTarget.classList.add('touched'))
-// Sáng, tối: mặc định theo hệ thống, chọn khác thì nhớ trên máy người xem
-const theme = document.getElementById('theme')
-theme.value = document.documentElement.dataset.theme ?? ''
-theme.hidden = false
-theme.addEventListener('change', () => {
-  if (theme.value) document.documentElement.dataset.theme = theme.value
-  else delete document.documentElement.dataset.theme
-  try { if (theme.value) localStorage.theme = theme.value; else localStorage.removeItem('theme') } catch {}
+// Sáng, tối: mặc định theo hệ thống. Bấm là đổi và nhớ trên máy người xem; đổi về trùng với hệ thống thì lại đi theo hệ thống
+const root = document.documentElement
+const system = () => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+const button = document.getElementById('theme')
+button.hidden = false
+button.addEventListener('click', () => {
+  const next = (root.dataset.theme ?? system()) === 'dark' ? 'light' : 'dark'
+  const follow = next === system()
+  if (follow) delete root.dataset.theme
+  else root.dataset.theme = next
+  try { if (follow) localStorage.removeItem('theme'); else localStorage.theme = next } catch {}
 })

@@ -60,7 +60,7 @@ ${data.map((d) => `<script type="application/ld+json">${JSON.stringify(d).replac
 <a class="hide" href="${control.path}"${p === control ? ' aria-current="page"' : ''}>${t.control}</a>
 <a class="hide" href="${REPO}">GitHub</a>
 <a href="${twin.path}" hreflang="${twin.lang}" lang="${twin.lang}">${ui[twin.lang].name}</a>
-<select id="theme" aria-label="${t.theme}" hidden>${['', 'light', 'dark'].map((v, i) => `<option value="${v}">${t.themes[i]}</option>`).join('')}</select>
+<button id="theme" type="button" aria-label="${t.theme}" title="${t.theme}" hidden><svg class="lt" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><svg class="dk" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg></button>
 </nav></header>
 <main id="main">
 ${p.body}
