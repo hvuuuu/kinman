@@ -1,4 +1,5 @@
 import { type ChildProcessWithoutNullStreams, execFile, spawn } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Monitor } from '../shared/types'
@@ -44,13 +45,15 @@ export class Engine {
   start(args: string[], live: [string, string][]): Promise<void> {
     return (this.queue = this.queue.then(async () => {
       await this.stopNow()
-      const all = ['-km', '-vs', process.platform === 'win32' ? 'd3d11videosink' : 'ximagesink', ...args]
+      // mã riêng của lần chạy này, nằm trong tiền tố của mỗi sự kiện
+      const token = randomBytes(8).toString('hex')
+      const all = ['-km', '-vs', process.platform === 'win32' ? 'd3d11videosink' : 'ximagesink', '-kmo', 'token', token, ...args]
       for (const [k, v] of live) if (v !== '') all.push('-kmo', k, v)
-      this.o.onLog(`> ${all.join(' ')}`)
+      this.o.onLog(`> ${all.join(' ').replace(token, '…')}`)
       const c = spawn(this.exe, all, { env: this.env(), windowsHide: true, cwd: join(this.o.dir, 'bin') })
       this.child = c
       c.stdout.setEncoding('utf8'); c.stderr.setEncoding('utf8')
-      const r = new LineReader((e) => { if (this.child === c) this.o.onEvent(e) }, this.o.onLog)
+      const r = new LineReader((e) => { if (this.child === c) this.o.onEvent(e) }, this.o.onLog, `@KM${token} `)
       c.stdout.on('data', (d: string) => r.push(d))
       c.stderr.on('data', (d: string) => { for (const l of d.split(/\r?\n/)) if (l.trim()) this.o.onLog(l) })
       c.stdin.on('error', () => {})
