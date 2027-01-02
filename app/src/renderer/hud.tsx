@@ -33,7 +33,7 @@ function Hud() {
     {s.settings.hud && <div className="hudbox">
       <strong>{Math.round(x.shown)} fps</strong>
       <span>{x.w} × {x.h}</span>
-      <span>{t.modes[x.mode]}{x.codec !== 'hls' && `, ${x.mbps.toFixed(1)} Mb/s`}{x.dropped > 0 && `, ${t.lost.toLowerCase()} ${x.dropped}`}</span>
+      <span>{t.modes[x.mode]}{`, ${x.mbps.toFixed(1)} Mb/s`}{x.dropped > 0 && `, ${t.lost.toLowerCase()} ${x.dropped}`}</span>
     </div>}
     {s.settings.keys && s.hint && <div className="hudbox hudkeys">
       <span><kbd>F1</kbd>{t.hideKeys}</span>

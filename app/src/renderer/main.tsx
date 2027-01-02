@@ -131,7 +131,7 @@ function Live({ s, t }: { s: State; t: Text }) {
       <dl>
         <div><dt>{t.got}</dt><dd>{x.w ? `${x.w} × ${x.h}` : '–'}</dd></div>
         <div><dt>{t.shown}</dt><dd>{n(x.shown)} fps</dd></div>
-        <div><dt>{t.rate}</dt><dd>{x.codec === 'hls' ? '–' : `${n(x.mbps, 1)} Mb/s`}</dd></div>
+        <div><dt>{t.rate}</dt><dd>{`${n(x.mbps, 1)} Mb/s`}</dd></div>
         <div><dt>{t.lost}</dt><dd>{x.dropped} {t.perSec}</dd></div>
       </dl>
       {!s.demo && <><p className="hint">{t.still}</p><button type="button" onClick={() => void api.reconnect()}>{t.disconnect}</button></>}
@@ -219,7 +219,6 @@ function Panel({ s, t, mon }: { s: State; t: Text; mon: Monitor | undefined }) {
           </select>
         </label>
         <Name key={c.name} value={c.name} label={t.name} />
-        <Check on={c.youtube} set={(v) => set({ youtube: v })} label={t.youtube} hint={t.youtubeHint} />
         <Check on={c.pin} set={(v) => set({ pin: v })} label={t.pin} hint={c.pinEvery ? undefined : t.pinHint} />
         {c.pin && <div className="sub"><Check on={c.pinEvery} set={(v) => set({ pinEvery: v })} label={t.pinEvery} hint={t.pinEveryHint} /></div>}
         {c.pin && !c.pinEvery && <button type="button" className="plain forget" onClick={() => void api.forgetPins()}>{t.pinForget}</button>}

@@ -34,6 +34,7 @@ void km_frame_received(int bytes, uint64_t ntp_ns);
 /* sự kiện */
 void km_client(const char *name, const char *model);
 void km_connections(int n);
+void km_audio_only(void);                /* iPhone chỉ gửi tiếng, không phản chiếu */
 void km_pin(const char *pin);            /* iPhone đang chờ người dùng nhập mã này */
 void km_client_report(void *plist_dict);
 void km_error(const char *code, const char *detail);

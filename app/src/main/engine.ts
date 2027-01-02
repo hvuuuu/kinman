@@ -26,7 +26,6 @@ export class Engine {
       env.GST_PLUGIN_PATH_1_0 = plugins; env.GST_PLUGIN_SYSTEM_PATH_1_0 = plugins
       env.GST_PLUGIN_SCANNER = join(this.o.dir, 'bin', 'gst-plugin-scanner.exe')
       env.GST_PLUGIN_SCANNER_1_0 = env.GST_PLUGIN_SCANNER
-      env.GIO_MODULE_DIR = join(this.o.dir, 'lib', 'gio', 'modules')
     }
     return env
   }

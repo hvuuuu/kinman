@@ -432,6 +432,7 @@ void km_client(const char *name, const char *model) {
     char n[256], m[128]; km_json_escape(name, n, sizeof n); km_json_escape(model, m, sizeof m);
     km_emit("{\"ev\":\"client\",\"name\":\"%s\",\"model\":\"%s\"}", n, m);
 }
+void km_audio_only(void) { km_emit("{\"ev\":\"audio\"}"); }
 void km_pin(const char *pin) {
     char p[32]; km_json_escape(pin, p, sizeof p);
     km_emit("{\"ev\":\"pin\",\"code\":\"%s\"}", p);

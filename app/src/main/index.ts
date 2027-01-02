@@ -110,7 +110,7 @@ async function main(): Promise<void> {
   }
   const engineArgs = (): string[] => { preparePin(); return sessionArgs(state.settings, monitor(), pinFile) }
   /* Hỏi lại mỗi lần: hết một lần kết nối thì mở lại engine với địa chỉ mới, nên iPhone nào cũng thành máy chưa ghép.
-   * Chờ vài giây vì chuyển qua lại giữa phản chiếu và YouTube cũng ngắt hết kết nối trong chốc lát. */
+   * Chờ vài giây vì kết nối có thể ngắt hết trong chốc lát rồi nối lại. */
   let pinUsed = false
   let pinEnd: NodeJS.Timeout | undefined
   function endPinSession(n: number): void {
@@ -209,7 +209,7 @@ async function main(): Promise<void> {
       if (c.phase === 'idle' && c.phone !== null && !c.error) { c.phase = 'connecting'; c.step = 'start'; c.paused = false; tellControl(); control.send({ cmd: 'clipboard', on: sentShare }); control.send({ cmd: 'connect' }) }
     } else if (c.phase === 'connecting' || c.phase === 'on') {
       if (!state.settings.control) { clearTimeout(controlIdle); controlIdle = undefined; control.send({ cmd: 'disconnect' }) }
-      // chuyển qua lại giữa phản chiếu và YouTube, hay kết nối lại, chỉ mất vài giây
+      // kết nối lại chỉ mất vài giây
       else controlIdle ??= setTimeout(() => { controlIdle = undefined; control.send({ cmd: 'disconnect' }) }, 15000)
     }
     // 2: chuột phím ở Windows nhưng người này có dùng điều khiển, nên phím chữ không được đổi gì trong app
@@ -263,6 +263,7 @@ async function main(): Promise<void> {
 
   let idle: NodeJS.Timeout | undefined
   let links = 0
+  let audioTold = false
   let ticks = 0
   function onEvent(e: EngineEvent): void {
     // trước dòng ghi nhật ký: phím người dùng gõ không được lưu lại
@@ -271,12 +272,14 @@ async function main(): Promise<void> {
     switch (e.ev) {
       case 'ready': clearTimeout(slowStart); state.phase = 'waiting'; syncControl(); push(); updater.resume(); break
       case 'client': state.client = e.name; pinUsed = true; showPin(''); push(); break
+      // bấm AirPlay trong một app như YouTube thì iPhone chỉ gửi tiếng. Nhắc một lần thôi, vì có thể đang nghe nhạc
+      case 'audio': if (!audioTold && !state.notice) { audioTold = true; notice('audio-only') } break
       case 'pin': showPin(e.code); push(); break
       case 'connections': links = e.n; endPinSession(e.n); if (e.n === 0) { state.client = ''; push() } break
       case 'stream':
         clearTimeout(idle)
         if (e.on) { showPin(''); if (state.phase !== 'streaming') hint(10000); state.phase = 'streaming'; crashes = 0; watch.reset(); state.notice = null; if (state.control.phase === 'idle') state.control.error = null; syncControl(); push() }
-        // đang chuyển giữa phản chiếu và YouTube thì hình tắt chừng một giây rồi có lại, đừng vội coi là xong
+        // iPhone kết nối lại thì hình tắt chừng một giây rồi có lại, đừng vội coi là xong
         else idle = setTimeout(() => {
           if (state.phase !== 'streaming') return
           state.phase = 'waiting'; state.stats = null; offer(null); hint(0); toast(null); syncControl(); push()
@@ -288,7 +291,7 @@ async function main(): Promise<void> {
         const { ev: _ev, ...s } = e
         state.stats = s
         if (++ticks % 10 === 0) log(`= ${JSON.stringify(s)}`)
-        if (state.settings.preset === 'auto' && s.codec !== 'hls' && !state.demo && watch.add(s)) {
+        if (state.settings.preset === 'auto' && !state.demo && watch.add(s)) {
           const t = effectiveTier(state.settings, monitor())
           if (t < TIERS.length - 1) {
             log(`hạ bậc ${t} -> ${t + 1}: ${JSON.stringify(s)}`)
@@ -484,9 +487,9 @@ async function main(): Promise<void> {
   const saveLog = (dir: string): string => {
     const name = `${NAME}-log-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.txt`
     const file = join(dir, name)
-    const { preset, autoTier, modes, youtube, pin, pinEvery } = state.settings
+    const { preset, autoTier, modes, pin, pinEvery } = state.settings
     const own = state.settings.name.startsWith(NAME) ? [] : [state.settings.name]
-    writeFileSync(file, buildReport(logFile, [header(), `Windows ${release()}`, `phase ${state.phase}, notice ${state.notice}`, JSON.stringify({ preset, autoTier, modes, youtube, pin, pinEvery, control: state.settings.control })],
+    writeFileSync(file, buildReport(logFile, [header(), `Windows ${release()}`, `phase ${state.phase}, notice ${state.notice}`, JSON.stringify({ preset, autoTier, modes, pin, pinEvery, control: state.settings.control })],
       [hostname(), ...own, ...(state.control.phone ? [state.control.phone] : [])], ['control.log.1', 'control.log'].map((f) => join(data, 'control', f))))
     return file
   }
@@ -623,6 +626,8 @@ async function main(): Promise<void> {
     onEvent({ ev: 'pin', code: '0427' }); await wait(800); await snap(win, 'app-pin')
     res.pin = { shown: state.pin, onTop: win?.isAlwaysOnTop() ?? null, args: runningArgs.includes('\n-pin\n-reg\n'), id: state.settings.pinId, file: existsSync(pinFile) }
     showPin('')
+    onEvent({ ev: 'audio' }); const told = state.notice; await wait(300); await snap(win, 'app-audio-only')
+    state.notice = null; onEvent({ ev: 'audio' }); res.audioOnly = [told, state.notice]      // nhắc rồi thì thôi
     // hỏi lại mỗi lần: bật lên là đổi địa chỉ, hết một lần kết nối lại đổi nữa
     const ids = [state.settings.pinId]
     await apply({ pinEvery: true }); ids.push(state.settings.pinId)

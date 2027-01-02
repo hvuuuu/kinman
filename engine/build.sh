@@ -89,17 +89,15 @@ PKG_CONFIG_LIBDIR="$W/pc" PKG_CONFIG_PATH= cmake -DNO_MARCH_NATIVE=ON -S "$SRC" 
 ninja -C "$SRC/build"
 
 # ---------- đóng gói ----------
-rm -rf "$OUT"; mkdir -p "$OUT/bin" "$OUT/lib/gstreamer-1.0" "$OUT/lib/gio/modules"
+rm -rf "$OUT"; mkdir -p "$OUT/bin" "$OUT/lib/gstreamer-1.0"
 $T-strip -o "$OUT/bin/brimcast-engine.exe" "$SRC/build/uxplay.exe"
 if $T-objdump -d "$OUT/bin/brimcast-engine.exe" | grep -qE '%[yz]mm|\s(andn|shlx|shrx|sarx|mulx|rorx|bzhi) '; then echo "engine có lệnh chỉ CPU mới chạy được"; exit 1; fi
 cp "$W/gst/libexec/gstreamer-1.0/gst-plugin-scanner.exe" "$OUT/bin/"
-# nhận hình, giải mã, hiện hình, tiếng, và YouTube (HLS)
+# nhận hình, giải mã, hiện hình, tiếng
 for n in coreelements app typefindfunctions playback videoparsersbad videoconvertscale videocrop videorate d3d11 libav \
-         audioparsers audioconvert audioresample audiofx volume level autodetect wasapi2 wasapi directsound \
-         isomp4 mpegtsdemux soup hls adaptivedemux2 id3demux opus vpx subparse pango jpeg; do
+         audioparsers audioconvert audioresample audiofx volume level autodetect wasapi2 wasapi directsound jpeg; do
   cp "$W/gst/lib/gstreamer-1.0/gst$n.dll" "$OUT/lib/gstreamer-1.0/" 2>/dev/null || echo "THIẾU plugin $n"
 done
-cp "$W/gst/lib/gio/modules/gioopenssl.dll" "$OUT/lib/gio/modules/"
 python3 "$HERE/collect_dlls.py" "$OUT" "$W/gst/bin" $T-objdump
 { echo "GStreamer $GST (official Windows build, https://pypi.org/project/gstreamer-libs/)"; echo "UxPlay $UXPLAY + engine/uxplay.patch + engine/km"; echo "libplist $PLIST (static)"; echo; ls "$OUT/bin" "$OUT/lib/gstreamer-1.0"; } > "$OUT/LIBRARIES.txt"
 du -sh "$OUT"

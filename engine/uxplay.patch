@@ -508,7 +508,7 @@ index 4a6e012..ed5dccb 100644
  void video_renderer_set_start(float position);
  void video_renderer_resume ();
 diff --git a/uxplay.cpp b/uxplay.cpp
-index 86e84cc..cd3d01c 100644
+index 86e84cc..d89c886 100644
 --- a/uxplay.cpp
 +++ b/uxplay.cpp
 @@ -20,6 +20,8 @@
@@ -713,7 +713,15 @@ index 86e84cc..cd3d01c 100644
      // Pass device model to renderer for device frame display
      if (*admit && use_video) {
          video_renderer_set_device_model(model, name);
-@@ -3137,12 +3203,12 @@ extern "C" void get_custom_profile(void *cls, const char **custom_profile) {
+@@ -2975,6 +3041,7 @@ extern "C" void audio_set_volume (void *cls, float volume) {
+ extern "C" void audio_get_format (void *cls, unsigned char *ct, unsigned short *spf, bool *usingScreen, bool *isMedia, uint64_t *audioFormat) {
+     unsigned char type;
+     LOGI("ct=%d spf=%d usingScreen=%d isMedia=%d  audioFormat=0x%lx",*ct, *spf, *usingScreen, *isMedia, (unsigned long) *audioFormat);
++    if (!*usingScreen) km_audio_only();
+     switch (*ct) {
+     case 2:
+         type = 0x20;
+@@ -3137,12 +3204,12 @@ extern "C" void get_custom_profile(void *cls, const char **custom_profile) {
  extern "C" void on_video_play(void *cls, const char* location, const float start_position) {
      /* start_position needs to be implemented */
      video_renderer_set_start(start_position);
@@ -730,7 +738,7 @@ index 86e84cc..cd3d01c 100644
  }
  
  extern "C" void on_video_scrub(void *cls, const float position) {
-@@ -3152,7 +3218,8 @@ extern "C" void on_video_scrub(void *cls, const float position) {
+@@ -3152,7 +3219,8 @@ extern "C" void on_video_scrub(void *cls, const float position) {
  
  extern "C" void on_video_rate(void *cls, const float rate) {
      LOGI("on_video_rate = %7.5f\n", rate);
@@ -740,7 +748,7 @@ index 86e84cc..cd3d01c 100644
          video_renderer_resume();
      } else if (rate ==  0.0f) {
          video_renderer_pause();
-@@ -3290,7 +3357,7 @@ static int start_raop_server (unsigned short display[5], unsigned short tcp[3],
+@@ -3290,7 +3358,7 @@ static int start_raop_server (unsigned short display[5], unsigned short tcp[3],
      if (display[3]) raop_set_plist(raop, "maxFPS", (int) display[3]);
      if (display[4]) raop_set_plist(raop, "overscanned", (int) display[4]);
  
@@ -749,7 +757,7 @@ index 86e84cc..cd3d01c 100644
      if (audiodelay >= 0) raop_set_plist(raop, "audio_delay_micros", audiodelay);
      if (pin_pw == 1) raop_set_plist(raop, "pin", (int) pin);
      if (hls_support) raop_set_plist(raop, "hls", 1);
-@@ -3425,6 +3492,7 @@ void real_main (int argc, char *argv[]) {
+@@ -3425,6 +3493,7 @@ void real_main (int argc, char *argv[]) {
  #else
  int main (int argc, char *argv[]) {
  #endif
@@ -757,7 +765,7 @@ index 86e84cc..cd3d01c 100644
      std::vector<char> server_hw_addr;
      std::string config_file = "";
  
-@@ -3721,6 +3789,7 @@ int main (int argc, char *argv[]) {
+@@ -3721,6 +3790,7 @@ int main (int argc, char *argv[]) {
      } else {
          LOGI("audio_disabled");
      }
@@ -765,7 +773,7 @@ index 86e84cc..cd3d01c 100644
      if (use_video) {
          video_renderer_init(render_logger, server_name.c_str(), videoflip, video_parser.c_str(), rtp_pipeline.c_str(),
                              video_decoder.c_str(), video_converter.c_str(), videosink.c_str(),
-@@ -3812,10 +3881,22 @@ int main (int argc, char *argv[]) {
+@@ -3812,10 +3882,22 @@ int main (int argc, char *argv[]) {
          stop_dnssd();
          cleanup();
      }
@@ -788,7 +796,7 @@ index 86e84cc..cd3d01c 100644
      if (relaunch_video) {
          if (reset_httpd) {
              raop_stop_httpd(raop);
-@@ -3823,9 +3904,10 @@ int main (int argc, char *argv[]) {
+@@ -3823,9 +3905,10 @@ int main (int argc, char *argv[]) {
          if (use_audio) {
              audio_renderer_stop();
          }
@@ -801,7 +809,7 @@ index 86e84cc..cd3d01c 100644
                  url.erase();
                  raop_remove_known_connections(raop);
              }
-@@ -3845,8 +3927,10 @@ int main (int argc, char *argv[]) {
+@@ -3845,8 +3928,10 @@ int main (int argc, char *argv[]) {
          if (mux_to_file) {
              mux_renderer_stop();
          }
@@ -812,7 +820,7 @@ index 86e84cc..cd3d01c 100644
          LOGI("Stopping RAOP Server...");
          stop_raop_server();
          stop_dnssd();
-@@ -3855,6 +3939,7 @@ int main (int argc, char *argv[]) {
+@@ -3855,6 +3940,7 @@ int main (int argc, char *argv[]) {
  }
   
  static void cleanup() {

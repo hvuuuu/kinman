@@ -69,7 +69,7 @@ cd app && npm ci && npm run dist   # trên Windows: đóng gói app, ra app/dist
 
 Các gói cần cài ghi ở đầu `engine/build.sh`.
 
-Test: `engine/tests/windows_check.py` chụp màn hình và đo vị trí hình. `engine/tests/fake_iphone.py` đóng vai iPhone, bắt tay và phát hình đúng giao thức AirPlay qua mạng. `engine/tests/switch_check.py` chuyển qua lại giữa phản chiếu và phát thẳng kiểu YouTube nhiều lần. `engine/tests/pin_check.py` ghép nối bằng mã PIN đúng, sai, và thử vào mà không có mã.
+Test: `engine/tests/windows_check.py` chụp màn hình và đo vị trí hình. `engine/tests/fake_iphone.py` đóng vai iPhone, bắt tay và phát hình đúng giao thức AirPlay qua mạng. `engine/tests/pin_check.py` ghép nối bằng mã PIN đúng, sai, và thử vào mà không có mã.
 
 `samples/*.kmv` là luồng hình giả lập iPhone, tạo bằng `engine/tests/make_samples.py`, dùng cho nút **Phát thử** và cho test.
 

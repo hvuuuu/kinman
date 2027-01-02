@@ -41,6 +41,7 @@ Write-Host "ma PIN: $($r.pin | ConvertTo-Json -Compress)"
 if ($r.pin.shown -ne '0427' -or !$r.pin.onTop -or !$r.pin.args -or !$r.pin.file -or $r.pin.id -notmatch '^[0-9A-F]{2}(:[0-9A-F]{2}){5}$') { throw 'ma PIN sai' }
 Write-Host "copy dan: $($r.clip | ConvertTo-Json -Compress)"
 if ($r.clip.got -ne 'từ iPhone ✓' -or $r.clip.echo -ne 0 -or $r.clip.text -ne 1 -or $r.clip.image -ne 1 -or $r.clip.side.width -ne 32 -or $r.clip.imageEcho -ne 0 -or !$r.clip.secret -or $r.clip.hidden -ne 0 -or $r.clip.paused -ne 0) { throw 'copy dan chung sai' }
+if ($r.audioOnly[0] -ne 'audio-only' -or $r.audioOnly[1]) { throw 'bao chi co tieng sai' }
 if ($r.pinEvery -ne 3) { throw "hoi ma PIN moi lan: $($r.pinEvery) dia chi, can 3" }
 $rep = Get-Content (Get-ChildItem "$out/Brimcast-log-*.txt" | Select-Object -First 1) -Raw -Encoding utf8
 if ($rep -notmatch 'engine' -or $rep -match [regex]::Escape($env:COMPUTERNAME) -or $rep -notmatch 'brimcast thử <' -or $rep -match '001A2B3C') { throw 'nhat ky thieu hoac con lo ten may' }
