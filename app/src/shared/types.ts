@@ -91,6 +91,12 @@ export interface State {
   hint: boolean
   /** kiểu hình vừa đổi, báo to giữa mép trên của hình */
   toast: { scene: Scene; mode: Mode } | null
+  /** thanh Menu đang hiện trên hình */
+  bar: boolean
+  /** phóng chữ trên hình theo bề ngang cửa sổ hình */
+  scale: number
+  /** vừa đóng cửa sổ app lúc đang chiếu: báo trên hình là vẫn chiếu tiếp */
+  away: boolean
   control: ControlState
   /** tên file nhật ký vừa lưu */
   logSaved: string
@@ -131,9 +137,9 @@ export interface Update {
   canInstall: boolean
 }
 
-export type Notice = 'downgraded' | 'lost' | 'display-mode' | 'engine-missing' | 'engine-crash' | 'log-failed' | 'audio-only'
+export type Notice = 'downgraded' | 'lost' | 'display-mode' | 'engine-missing' | 'engine-crash' | 'log-failed' | 'audio-only' | 'no-picture' | 'control-ready'
 
-export const PRESSES = ['control', 'mode', 'stats', 'keys', 'fullscreen', 'home', 'recents', 'back', 'open', 'tip'] as const
+export const PRESSES = ['control', 'mode', 'stats', 'keys', 'fullscreen', 'home', 'recents', 'back', 'open', 'tip', 'disconnect'] as const
 export type Press = (typeof PRESSES)[number]
 
 export interface Api {

@@ -47,6 +47,7 @@ static GMutex out_lock;
 /* đếm cho mỗi giây */
 static gint decoded;                     /* khung ra khỏi bộ giải mã trong giây này */
 static guint64 rx_frames, rx_bytes, last_rendered, last_dropped;
+static gint64 begin_us; static guint64 all_rx; static int blank_told;    /* từ lúc iPhone bắt đầu gửi tới khung đầu lên màn */
 static gint64 late_min_us = G_MAXINT64, late_sum_us; static int late_n;
 
 static const char *mode_name(km_mode_t m) {
@@ -357,7 +358,7 @@ void km_stream_begin(const char *codec, int w, int h) {
     bool hls_scene = !strcmp(codec, "hls") && scene != KM_VIDEO;     /* phát thẳng luôn là video */
     if (hls_scene) scene = KM_VIDEO;
     if (strcmp(codec, "hls")) for (int i = 0; i < MAX_PIPES; i++) pipes[i].fresh = true;
-    if (!was) { rx_frames = rx_bytes = last_rendered = last_dropped = 0; late_min_us = G_MAXINT64; late_sum_us = 0; late_n = 0; }
+    if (!was) { begin_us = g_get_monotonic_time(); all_rx = 0; blank_told = 0; rx_frames = rx_bytes = last_rendered = last_dropped = 0; late_min_us = G_MAXINT64; late_sum_us = 0; late_n = 0; }
     g_mutex_unlock(&lock);
     g_atomic_int_inc(&hide_turn);
     km_view_changed();
@@ -377,9 +378,25 @@ void km_frame_received(int bytes, uint64_t ntp_ns) {
     if (!enabled) return;
     gint64 late = g_get_real_time() - (gint64) (ntp_ns / 1000);
     g_mutex_lock(&lock);
-    rx_frames++; rx_bytes += (guint64) bytes;
+    rx_frames++; all_rx++; rx_bytes += (guint64) bytes;
     if (ntp_ns) { if (late < late_min_us) late_min_us = late; late_sum_us += late; late_n++; }
     g_mutex_unlock(&lock);
+}
+
+/* trạng thái từng khâu, vd "decodebin:PLAYING sink:PAUSED>PLAYING" */
+static void pipe_states(GstElement *pl, char *out, gsize n) {
+    GstIterator *it = gst_bin_iterate_recurse(GST_BIN(pl));
+    GValue v = G_VALUE_INIT;
+    while (gst_iterator_next(it, &v) == GST_ITERATOR_OK) {
+        GstElement *e = GST_ELEMENT(g_value_get_object(&v));
+        GstElementFactory *f = gst_element_get_factory(e);
+        GstState s = GST_STATE(e), p = GST_STATE_PENDING(e);
+        g_strlcat(out, *out ? " " : "", n); g_strlcat(out, f ? GST_OBJECT_NAME(f) : "?", n); g_strlcat(out, ":", n);
+        g_strlcat(out, gst_element_state_get_name(s), n);
+        if (p != GST_STATE_VOID_PENDING) { g_strlcat(out, ">", n); g_strlcat(out, gst_element_state_get_name(p), n); }
+        g_value_reset(&v);
+    }
+    g_value_unset(&v); gst_iterator_free(it);
 }
 
 static gboolean on_second(gpointer d) {
@@ -392,6 +409,7 @@ static gboolean on_second(gpointer d) {
     km_pipe_t *p = NULL;
     for (int i = 0; i < MAX_PIPES; i++) if (pipes[i].pipeline && !strcmp(pipes[i].codec, active_codec)) p = &pipes[i];
     GstElement *sink = p && p->sink ? gst_object_ref(p->sink) : NULL, *pl = p && strcmp(p->codec, "hls") ? gst_object_ref(p->pipeline) : NULL;
+    double since = (now - begin_us) / 1e6; guint64 rx_all = all_rx; int told = blank_told;
     guint64 f = rx_frames, b = rx_bytes; rx_frames = rx_bytes = 0;
     double late = late_n ? (late_sum_us / late_n - late_min_us) / 1000.0 : 0; late_sum_us = 0; late_n = 0;
     if (late_min_us != G_MAXINT64) late_min_us += 100;      /* đồng hồ hai máy trôi dần, đừng tính nhầm thành trễ */
@@ -401,8 +419,11 @@ static gboolean on_second(gpointer d) {
     g_mutex_unlock(&lock);
 
     /* hàng chờ trước bộ giải mã: dài dần là máy giải mã không kịp */
+    char states[256] = "";
+    if (pl && told < 2 && since >= 4) pipe_states(pl, states, sizeof states);
     guint64 waiting = 0; GstElement *src = pl ? gst_bin_get_by_name(GST_BIN(pl), "video_source") : NULL;
     if (src) { g_object_get(src, "current-level-buffers", &waiting, NULL); gst_object_unref(src); }
+    const bool mirror = pl != NULL;
     if (pl) gst_object_unref(pl);
     int dec = g_atomic_int_and((guint *) &decoded, 0);
     guint64 rendered = 0, dropped = 0;
@@ -417,6 +438,16 @@ static gboolean on_second(gpointer d) {
             if (sp) gst_object_unref(sp);
         }
         gst_object_unref(sink);
+    }
+    /* nối được mà không có hình: báo cho app, kèm chỗ đang kẹt để lần sau đọc nhật ký là biết */
+    if (sink && mirror && told < 2) {
+        int next = told;
+        if (rendered) { next = 2; km_emit("{\"ev\":\"picture\",\"after\":%s}", num((char[32]){0}, since)); }
+        else if (!told && since >= 4) {
+            next = 1;
+            km_emit("{\"ev\":\"blank\",\"rx\":%" G_GUINT64_FORMAT ",\"decoded\":%d,\"waiting\":%" G_GUINT64_FORMAT ",\"dropped\":%" G_GUINT64_FORMAT ",\"states\":\"%s\"}", rx_all, dec, waiting, dropped, states);
+        }
+        g_mutex_lock(&lock); if (active) blank_told = next; g_mutex_unlock(&lock);
     }
     guint64 dr = rendered >= last_rendered ? rendered - last_rendered : rendered;
     guint64 dd = dropped >= last_dropped ? dropped - last_dropped : dropped;

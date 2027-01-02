@@ -166,6 +166,22 @@ async def server() -> None:
     await s.act("/key", {"usages": [4]})
     check("gửi phím", sent[-1] == [4], sent)
     check("chưa kẹt", not s.stuck())
+    sent.clear()
+    async with s._stream_lock:  # thư viện đang mở lại luồng hình
+        s._uhs = None
+        early = asyncio.create_task(s.act("/touch", {"type": "contact", "x": 1, "y": 2}))
+        await asyncio.sleep(0.05)
+        check("đang mở lại luồng thì chưa mở cổng chạm", s._uhs is None and not sent, sent)
+    await early
+    check("luồng mới chạy rồi mới mở cổng và gửi", sent == [(1, 2, 7)], sent)
+    forced = []
+
+    async def fresh(force=False):
+        forced.append(force)
+
+    s._ensure_fresh_stream = fresh
+    await s.refresh()
+    check("bật lại điều khiển thì mở lại luồng", forced == [True], forced)
 
     class Packets:
         """Hai gói tiếng rồi đóng cổng."""

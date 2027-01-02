@@ -9,6 +9,9 @@ export type EngineEvent =
   /** iPhone chỉ gửi tiếng, không phản chiếu màn hình */
   | { ev: 'audio' }
   | { ev: 'stream'; on: boolean }
+  /** nối được mà mấy giây rồi chưa khung nào lên màn; picture: khung đầu đã lên */
+  | { ev: 'blank'; rx: number; decoded: number; waiting: number; dropped: number; states: string }
+  | { ev: 'picture'; after: number }
   | { ev: 'video'; w: number; h: number; codec: string }
   | ({ ev: 'stats' } & Stats)
   | { ev: 'crop'; l: number; t: number; r: number; b: number }
