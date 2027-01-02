@@ -308,7 +308,7 @@ async function main(): Promise<void> {
       case 'connections': links = e.n; endPinSession(e.n); if (e.n === 0) { state.client = ''; push() } break
       case 'stream':
         clearTimeout(idle)
-        if (e.on) { showPin(''); if (state.phase !== 'streaming') hint(10000); state.phase = 'streaming'; crashes = 0; watch.reset(); state.notice = null; if (state.control.phase === 'idle') state.control.error = null; syncControl(); push() }
+        if (e.on) { ticks = 0; showPin(''); if (state.phase !== 'streaming') hint(10000); state.phase = 'streaming'; crashes = 0; watch.reset(); state.notice = null; if (state.control.phase === 'idle') state.control.error = null; syncControl(); push() }
         // iPhone kết nối lại thì hình tắt chừng một giây rồi có lại, đừng vội coi là xong
         else idle = setTimeout(() => {
           if (state.phase !== 'streaming') return
@@ -319,10 +319,12 @@ async function main(): Promise<void> {
           if (state.needsReconnect && !state.demo) void start()
         }, links > 0 ? 2500 : 0)
         break
+      case 'blank': state.notice = 'no-picture'; if (!noWindow) { win?.showInactive(); win?.moveTop() } push(); break
+      case 'picture': if (state.notice === 'no-picture') { state.notice = null; push() } break
       case 'stats': {
         const { ev: _ev, ...s } = e
         state.stats = s
-        if (++ticks % 10 === 0) log(`= ${JSON.stringify(s)}`)
+        if (++ticks % 10 === 0 || ticks < 4) log(`= ${JSON.stringify(s)}`)
         if (state.settings.preset === 'auto' && !state.demo && watch.add(s)) {
           const t = effectiveTier(state.settings, monitor())
           if (t < TIERS.length - 1) {

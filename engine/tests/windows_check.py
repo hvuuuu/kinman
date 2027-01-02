@@ -158,6 +158,23 @@ try: socket.create_connection(("127.0.0.1", other), 5).close(); ok = other != po
 except Exception: ok = False
 check(ok, f"cong {port} ban thi lay cong khac: {other}"); busy.quit(); again.quit()
 
+# iPhone nối được mà màn đen mãi: gói đầu không có giờ, trả lời giờ chậm, hay giờ gói mã lệch gói hình
+print("== hinh dau tien", flush=True)
+lib = os.environ.get("BRIMCAST_PLAYFAIR")
+if not lib: check(WINE is not None, "thieu BRIMCAST_PLAYFAIR, khong thu duoc iPhone gia")
+else:
+    from fake_iphone import Phone as Fake
+    for name, kw in (("first", {}), ("first-report", {"report_first": .9, "ntp_after": .5}), ("first-skew", {"skew": 5})):
+        r = Run(name, "-s", "1920x1080@60", "-h265", "-as", "0"); p = None
+        try:
+            r.wait(lambda r: r.last("ready"), 30)
+            p = Fake("127.0.0.1", r.last("ready")["port"], lib, **kw); p.mirror(str(samples / "portrait.kmv"))
+            r.wait(lambda r: r.last("picture"), 15); check(bool(r.last("picture")), f"{name}: {r.last('picture') or r.last('blank') or r.last('stats')}")
+            time.sleep(2); s = r.last("stats") or {}; check(s.get("shown", 0) > 5 and s.get("waiting", 99) < 30, f"{name}: hinh chay tiep {s}")
+            p.end_mirror(); p.close()
+        except (Exception, SystemExit) as e: check(False, f"{name}: {e!r}")
+        r.quit()
+
 print("== ma PIN", flush=True)
 from pin_check import MAC, check_again, check_pin
 reg = out / "mã pin" / "pin.txt"; reg.parent.mkdir(exist_ok=True); reg.write_bytes(b"")     # app cũng tạo sẵn file rỗng

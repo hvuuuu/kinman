@@ -45,6 +45,7 @@ const vi = {
     'engine-missing': 'Thiếu phần nhận hình trong thư mục cài đặt. Cài lại app là được.',
     'engine-crash': 'Phần nhận hình bị tắt nhiều lần. Bấm Thử lại, nếu vẫn lỗi thì lưu nhật ký rồi báo giúp.',
     'audio-only': 'iPhone chỉ gửi tiếng nên không có hình. Muốn xem hình, kể cả video YouTube, thì mở Trung tâm điều khiển rồi chọn Phản chiếu màn hình.',
+    'no-picture': 'iPhone đã kết nối nhưng hình chưa lên. Trên iPhone, dừng phản chiếu rồi chọn lại Brimcast. Nếu vẫn bị, lưu nhật ký rồi báo giúp.',
     'control-ready': 'Thiết lập xong, rút cáp được rồi. Từ giờ cứ chiếu màn hình là điều khiển được.',
     'log-failed': 'Không lưu được nhật ký vào thư mục Tải xuống.'
   } as Record<Notice, string>,
@@ -143,6 +144,7 @@ const en: typeof vi = {
     'engine-missing': 'The receiver is missing from the install folder. Reinstall the app to fix it.',
     'engine-crash': 'The receiver keeps stopping. Choose Try again; if it still fails, save the log and report it.',
     'audio-only': 'The iPhone is sending sound only. To see the picture, YouTube videos included, open Control Center and choose Screen Mirroring.',
+    'no-picture': 'The iPhone is connected, but no picture has arrived. On the iPhone, stop mirroring and choose Brimcast again. If it happens again, save the log and report it.',
     'control-ready': 'All set. You can unplug the cable. From now on, control connects whenever you mirror.',
     'log-failed': 'Couldn’t save the log to your Downloads folder.'
   },

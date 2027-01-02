@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
@@ -7,7 +7,7 @@ import { cleanName, climb, effectiveTier, newPinId, qualityFor, sessionArgs } fr
 import { type Clip, ClipShare } from '../src/main/clip'
 import { Control, type ControlEvent } from '../src/main/control'
 import { dataDir, storeDir } from '../src/main/migrate'
-import { buildReport, redact } from '../src/main/report'
+import { rotate, buildReport, redact } from '../src/main/report'
 import { type EngineEvent, LineReader } from '../src/main/protocol'
 import { defaults, merge } from '../src/main/settings'
 import { rates, sizeLabel, sizes, withSize } from '../src/shared/display'
@@ -101,6 +101,14 @@ it('nhật ký gửi đi không còn thông tin riêng, vẫn đọc được l�
   for (const s of ['của', 'Nguyen', '192.168', 'fe80', 'A1:B2', 'id=abc', '1.2.3.4', 'MAY-AN', '0123456789abcdef', '366B', '12AB', 'q83v', 'eJA=']) expect(t).not.toContain(s)
   expect(redact('iPhone17,2 with deviceID = A1:B2:C3:D4:E5:F6')).toBe('iPhone17,2 with deviceID = <mã>')
   for (const s of ['07:11:44.123 engine exit -1073741819', 'iPhone17,2', 'r3.googlevideo.com', 'x.dll']) expect(t).toContain(s)
+})
+
+it('nhật ký giữ năm lần mở trước, không lộ mã PIN', () => {
+  const log = join(mkdtempSync(join(tmpdir(), 'km-')), 'brimcast.log')
+  for (let n = 1; n <= 8; n++) { rotate(log, `lần ${n}.`); appendFileSync(log, '*** CLIENT MUST NOW ENTER PIN = "2891" AS AIRPLAY PASSWORD\n') }
+  const t = buildReport(log, [], [])
+  expect([...t.matchAll(/lần (\d)\./g)].map((m) => m[1])).toEqual(['3', '4', '5', '6', '7', '8'])
+  expect(t).toContain('ENTER PIN ='); expect(t).not.toContain('2891')
 })
 
 it('báo lỗi gom cả nhật ký điều khiển, không lộ mã máy iPhone', () => {

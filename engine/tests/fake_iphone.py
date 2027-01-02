@@ -64,11 +64,12 @@ class Rtsp:
 
 def clock(): return time.monotonic() + 1000.0
 def q32(t, base=0): return int((t + base) * (1 << 32)) & (1 << 64) - 1
-def ntp_server(sock, seen):
+def ntp_server(sock, seen, after=0):
+    ready = time.time() + after
     while True:
         try: d, a = sock.recvfrom(256)
         except OSError: return
-        if len(d) < 32: continue
+        if len(d) < 32 or time.time() < ready: continue
         n = struct.pack(">Q", q32(clock(), 2208988800)); seen.append(1)
         sock.sendto(b"\x80\xd3\x00\x07\0\0\0\0" + d[24:32] + n + n, a)
 
@@ -84,8 +85,9 @@ def nals(au):
 class Phone:
     """Một phiên AirPlay: phản chiếu, và chuyển sang phát thẳng kiểu YouTube rồi quay lại."""
     U, B = "rtsp://x/1", "application/x-apple-binary-plist"
-    def __init__(self, host, port, playfair):
-        self.host, self.port = host, port
+    def __init__(self, host, port, playfair, ntp_after=0, report_first=0, skew=0):
+        """ntp_after: bao lâu mới trả lời giờ; report_first: gửi báo cáo không có giờ rồi chờ chừng đó mới có hình; skew: giờ gói mã lệch gói hình"""
+        self.host, self.port, self.report_first, self.skew = host, port, report_first, skew
         r = self.r = Rtsp(host, port)
         self.info = plistlib.loads(r("GET", "/info"))
         # pair-setup / pair-verify
@@ -104,7 +106,7 @@ class Phone:
         pf.playfair_decrypt(ctypes.create_string_buffer(msg3, 164), ctypes.create_string_buffer(ekey, 72), key)
         self.key = sha(key.raw, secret)[:16]
         ntp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); ntp.bind(("0.0.0.0", 0)); self.seen = []
-        threading.Thread(target=ntp_server, args=(ntp, self.seen), daemon=True).start()
+        threading.Thread(target=ntp_server, args=(ntp, self.seen, ntp_after), daemon=True).start()
         r("SETUP", self.U, bp({"deviceID": "AA:BB:CC:DD:EE:FF", "model": "iPhone17,2", "name": "iPhone của Huy", "ekey": ekey, "eiv": os.urandom(16),
                                "timingProtocol": "NTP", "timingPort": ntp.getsockname()[1], "isScreenMirroringSession": True}), self.B)
         self.th = None; self.sent = 0; self.alive = True
@@ -135,15 +137,16 @@ class Phone:
             v.sendall(head.ljust(128, b"\0") + body)
         typ = (lambda n: n[0] >> 1 & 63) if hevc else (lambda n: n[0] & 31)
         PS = (32, 33, 34) if hevc else (7, 8); DROP = PS + ((35, 39, 40) if hevc else (9, 6))
-        t0, i = clock(), 0
         try:
+            if self.report_first: send((5, 0), (0, 0), 0, bp({"SentFPS": 0.0})); time.sleep(self.report_first)
+            t0, i = clock(), 0
             while not stop.is_set():
                 fr = aus[i % len(aus)]; ts = q32(t0 + i / fps)
                 ps = {typ(n): n for n in fr if typ(n) in PS}
                 if len(ps) == len(PS):
                     if hevc: body = b"\0\0\0\0hvc1" + bytes(0x75 - 8) + b"".join(bytes([0xA0 + k, 0, 1]) + struct.pack(">H", len(ps[t])) + ps[t] for k, t in enumerate(PS))
                     else: body = b"\1" + ps[7][1:4] + b"\xff\xe1" + struct.pack(">H", len(ps[7])) + ps[7] + b"\1" + struct.pack(">H", len(ps[8])) + ps[8]
-                    f = struct.pack("<2f", W, H); send((1, 0), (0x1e if hevc else 0x16, 1), ts, body, f + bytes(16) + f + bytes(8) + f)
+                    f = struct.pack("<2f", W, H); send((1, 0), (0x1e if hevc else 0x16, 1), ts - self.skew, body, f + bytes(16) + f + bytes(8) + f)
                 vcl = b"".join(struct.pack(">I", len(n)) + n for n in fr if typ(n) not in DROP)
                 send((0, 0x10 if i % len(aus) == 0 else 0), (0, 0), ts, enc.update(vcl)); self.sent += 1; i += 1
                 if i % fps == 0: send((5, 0), (0, 0), 0, bp({"SentFPS": float(fps), "bitrate": 12345, "name": "x"}))     # báo cáo mỗi giây như iPhone thật

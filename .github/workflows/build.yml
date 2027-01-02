@@ -50,6 +50,10 @@ jobs:
           engine/build.sh
       - uses: actions/upload-artifact@v4
         with: { name: engine, path: dist-engine }
+      - name: Thư viện cho iPhone giả trong test
+        run: mkdir -p test-lib && x86_64-w64-mingw32-gcc-posix -shared -O2 -static-libgcc -o test-lib/playfair.dll engine/.work/uxplay/lib/playfair/*.c
+      - uses: actions/upload-artifact@v4
+        with: { name: test-lib, path: test-lib }
       - uses: actions/setup-python@v5
         with: { python-version: '3.13' }
       - name: Dựng phần điều khiển iPhone
@@ -66,10 +70,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: engine, path: dist-engine }
+      - uses: actions/download-artifact@v4
+        with: { name: test-lib, path: test-lib }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - name: Test engine trên Windows
         shell: pwsh
+        env: { BRIMCAST_PLAYFAIR: test-lib/playfair.dll }
         run: |
           pip install -q pillow cryptography
           python -X utf8 engine/tests/windows_check.py dist-engine samples test-out/engine
