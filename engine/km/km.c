@@ -34,6 +34,8 @@ typedef struct {
 static GMutex lock;                      /* bảo vệ mọi biến bên dưới */
 static km_pipe_t pipes[MAX_PIPES];
 static bool enabled, active, started, demo_loop = true;
+/* mã của lần chạy, ghép sau "@KM" ở mỗi sự kiện; rỗng thì tiền tố là "@KM " */
+static char km_tok[33];
 /* mỗi tình huống nhớ một kiểu hình riêng */
 static km_mode_t modes[KM_SCENES];
 static km_scene_t scene = KM_GAME;
@@ -70,7 +72,7 @@ void km_emit(const char *fmt, ...) {
     char *s = g_strdup_vprintf(fmt, ap);
     va_end(ap);
     /* ghi một lần cho cả dòng, và tự xuống dòng trước: log của UxPlay từ luồng khác có thể đang ghi dở */
-    char *l = g_strdup_printf("\n@KM %s\n", s);
+    char *l = g_strdup_printf("\n@KM%s %s\n", km_tok, s);
     size_t n = strlen(l);
     g_mutex_lock(&out_lock);
     fflush(stdout);
@@ -128,6 +130,7 @@ bool km_set_option(const char *k, const char *v) {
     if (!strcmp(k, "mode")) return set_mode(KM_SCENES, v);
     for (int i = 0; i < KM_SCENES; i++)
         if (!strncmp(k, "mode-", 5) && !strcmp(k + 5, scene_name[i])) return set_mode((km_scene_t) i, v);
+    if (!strcmp(k, "token")) { g_strlcpy(km_tok, v, sizeof km_tok); return true; }
     if (!strcmp(k, "demo")) { g_free(demo_file); demo_file = g_strdup(v); return true; }
     if (!strcmp(k, "demo-once")) { demo_loop = false; return true; }
     km_window_command(k, v);

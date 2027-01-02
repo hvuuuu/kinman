@@ -25,18 +25,22 @@ export type EngineEvent =
   | { ev: 'error'; code: string; detail: string }
   | { ev: 'demo-done'; frames: number }
 
-/** Tách dòng từ stdout; dòng của engine có tiền tố "@KM ". */
+/** Tách dòng từ stdout; sự kiện của engine có tiền tố `tag`, dòng khác là log. */
 export class LineReader {
   private rest = ''
-  constructor(private onEvent: (e: EngineEvent) => void, private onLog: (line: string) => void) {}
+  constructor(
+    private onEvent: (e: EngineEvent) => void,
+    private onLog: (line: string) => void,
+    private tag = '@KM ',
+  ) {}
 
   push(chunk: string): void {
     const lines = (this.rest + chunk).split(/\r?\n/)
     this.rest = lines.pop() ?? ''
     for (const line of lines) {
-      if (!line.startsWith('@KM ')) { if (line.trim()) this.onLog(line); continue }
+      if (!line.startsWith(this.tag)) { if (line.trim()) this.onLog(line); continue }
       let e: EngineEvent
-      try { e = JSON.parse(line.slice(4)) as EngineEvent } catch { this.onLog(line); continue }
+      try { e = JSON.parse(line.slice(this.tag.length)) as EngineEvent } catch { this.onLog(line); continue }
       this.onEvent(e)
     }
   }
