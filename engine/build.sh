@@ -5,7 +5,7 @@
 # GStreamer dùng bản Windows chính thức trên PyPI. Kết quả nằm ở ../dist-engine.
 set -euo pipefail
 cd "$(dirname "$0")"; HERE=$PWD
-UXPLAY=aed291bf52cbb002ac6aa313819a43d2484050e4     # 1.74, nhánh hlswork: bản 2026-12-19 có các bản sửa YouTube
+UXPLAY=026f9ba0a59d41002958e32f594c50d4be12c687     # 1.74
 PLIST=2.6.0
 GST=1.28.10
 OUT="$HERE/../dist-engine"; W="$HERE/.work"; mkdir -p "$W"
@@ -80,8 +80,7 @@ X
 
 # ---------- UxPlay + phần của Brimcast ----------
 SRC="$W/uxplay"
-if [ ! -d "$SRC/.git" ]; then git init -q "$SRC"; git -C "$SRC" remote add origin https://github.com/FDH2/UxPlay.git; fi
-git -C "$SRC" cat-file -e $UXPLAY 2>/dev/null || git -C "$SRC" fetch -q --depth 1 origin $UXPLAY
+if [ ! -d "$SRC/.git" ]; then git init -q "$SRC"; git -C "$SRC" remote add origin https://github.com/FDH2/UxPlay.git; git -C "$SRC" fetch -q --depth 1 origin $UXPLAY; fi
 git -C "$SRC" checkout -q -f $UXPLAY; git -C "$SRC" clean -qfd -e build
 git -C "$SRC" apply --whitespace=nowarn "$HERE/uxplay.patch"
 mkdir -p "$SRC/km"; cp km/*.[ch] engine.rc engine.manifest "$SRC/km/"; cp ../app/build/icon.ico "$SRC/km/app.ico"
@@ -90,17 +89,15 @@ PKG_CONFIG_LIBDIR="$W/pc" PKG_CONFIG_PATH= cmake -DNO_MARCH_NATIVE=ON -S "$SRC" 
 ninja -C "$SRC/build"
 
 # ---------- đóng gói ----------
-rm -rf "$OUT"; mkdir -p "$OUT/bin" "$OUT/lib/gstreamer-1.0" "$OUT/lib/gio/modules"
+rm -rf "$OUT"; mkdir -p "$OUT/bin" "$OUT/lib/gstreamer-1.0"
 $T-strip -o "$OUT/bin/brimcast-engine.exe" "$SRC/build/uxplay.exe"
 if $T-objdump -d "$OUT/bin/brimcast-engine.exe" | grep -qE '%[yz]mm|\s(andn|shlx|shrx|sarx|mulx|rorx|bzhi) '; then echo "engine có lệnh chỉ CPU mới chạy được"; exit 1; fi
 cp "$W/gst/libexec/gstreamer-1.0/gst-plugin-scanner.exe" "$OUT/bin/"
-# nhận hình, giải mã, hiện hình, tiếng, và YouTube (HLS)
+# nhận hình, giải mã, hiện hình, tiếng
 for n in coreelements app typefindfunctions playback videoparsersbad videoconvertscale videocrop videorate d3d11 libav \
-         audioparsers audioconvert audioresample audiofx volume level autodetect wasapi2 wasapi directsound \
-         isomp4 mpegtsdemux soup hls adaptivedemux2 id3demux opus vpx subparse pango jpeg; do
+         audioparsers audioconvert audioresample audiofx volume level autodetect wasapi2 wasapi directsound jpeg; do
   cp "$W/gst/lib/gstreamer-1.0/gst$n.dll" "$OUT/lib/gstreamer-1.0/" 2>/dev/null || echo "THIẾU plugin $n"
 done
-cp "$W/gst/lib/gio/modules/gioopenssl.dll" "$OUT/lib/gio/modules/"
 python3 "$HERE/collect_dlls.py" "$OUT" "$W/gst/bin" $T-objdump
 { echo "GStreamer $GST (official Windows build, https://pypi.org/project/gstreamer-libs/)"; echo "UxPlay $UXPLAY + engine/uxplay.patch + engine/km"; echo "libplist $PLIST (static)"; echo; ls "$OUT/bin" "$OUT/lib/gstreamer-1.0"; } > "$OUT/LIBRARIES.txt"
 du -sh "$OUT"

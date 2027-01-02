@@ -15,7 +15,6 @@ Brimcast is a free, open source Windows app that shows your iPhone screen on you
 
 **When the app uses the internet**
 
-- **YouTube.** If you use AirPlay inside the YouTube app, your PC loads that video directly from YouTube, under [Google's privacy policy](https://policies.google.com/privacy). You can turn this off in the app.
 - **Updates.** The version from GitHub checks GitHub for new releases, under [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). The version from the Microsoft Store does not; the Store updates it.
 - **iPhone control.** Setting it up, and connecting after the iPhone restarts, may download Apple's developer tools from GitHub and ask Apple's servers to approve them for your iPhone. That request contains the iPhone's chip and device identifiers.
 - **Links you open.** "Source code" and "Report a problem" open GitHub in your browser, and "Get Apple Devices" opens Apple's site. The report page is filled in with the app version and the Windows version, and nothing is sent until you submit it.
@@ -43,7 +42,6 @@ Brimcast là app Windows miễn phí, mã nguồn mở, đưa màn hình iPhone 
 
 **Khi nào app dùng internet**
 
-- **YouTube.** Nếu bạn bấm AirPlay trong app YouTube, máy tính tải video đó thẳng từ YouTube, theo [chính sách của Google](https://policies.google.com/privacy). Tắt được trong app.
 - **Cập nhật.** Bản tải từ GitHub hỏi GitHub xem có bản mới không, theo [chính sách của GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). Bản từ Microsoft Store thì không, Store tự cập nhật.
 - **Điều khiển iPhone.** Lúc thiết lập, và lúc nối lại sau khi iPhone khởi động lại, app có thể tải công cụ cho lập trình viên của Apple từ GitHub và nhờ máy chủ của Apple duyệt cho iPhone của bạn. Yêu cầu đó có mã chip và mã máy của iPhone.
 - **Liên kết bạn mở.** "Mã nguồn" và "Báo lỗi" mở GitHub trong trình duyệt, "Tải Apple Devices" mở trang của Apple. Trang báo lỗi điền sẵn phiên bản app và phiên bản Windows, bạn bấm gửi thì mới gửi.

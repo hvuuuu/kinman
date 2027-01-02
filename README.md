@@ -29,7 +29,6 @@ It is free and open source, with no ads and no account, and there is no app to i
 - **Remembers how you watch.** Videos, games and upright use each keep their own picture mode.
 - **Up to 4K at 60 fps.** Pick a preset or set the resolution and frame rate yourself. If the PC or wifi can't keep up, Auto asks for less at the next connection.
 - **Control from the PC.** Click, swipe, scroll and type on the iPhone with your mouse and keyboard, over wifi. Optional, see [below](#control-the-iphone).
-- **YouTube without mirroring.** Tap AirPlay in the YouTube app and the PC loads the video itself.
 - **Works with your monitor.** Choose the screen and its display mode. Your original mode comes back afterwards.
 - **Asks for a PIN, if you want.** With the option on, an iPhone enters the code shown on the PC the first time it connects, or every time if you prefer. Handy on a shared network.
 - **Updates itself.** New versions download in the background and install in place, with your settings kept.
@@ -144,8 +143,6 @@ The packages that `build.sh` needs are listed at the top of the script.
 | `engine/tests/pin_check.py` | Pairs like an iPhone with a right, wrong and missing PIN |
 | `engine/tests/windows_check.py` | Runs the receiver on Windows and measures where the picture lands on screen |
 | `engine/tests/fake_iphone.py` | Acts as an iPhone and streams to the receiver over the network |
-| `engine/tests/codec_check.py` | Plays a YouTube-style stream over a slow network and checks the picture keeps moving |
-| `engine/tests/switch_check.py` | Switches repeatedly between mirroring and YouTube playback |
 | `control/tests/helper_check.py` | Checks gestures, keys and reconnecting for iPhone control |
 | `app/test/installed.ps1` | Installs, runs, updates and removes the app |
 

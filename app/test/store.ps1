@@ -17,7 +17,7 @@ Import-Certificate -FilePath "$env:TEMP\t.cer" -CertStoreLocation Cert:\LocalMac
 
 # người đang dùng bản GitHub: cài đặt phải theo sang
 New-Item -ItemType Directory -Force "$env:APPDATA\Brimcast-test" | Out-Null
-Set-Content "$env:APPDATA\Brimcast-test\settings.json" '{"youtube":false}'
+Set-Content "$env:APPDATA\Brimcast-test\settings.json" '{"hud":true}'
 
 Import-Module Appx -UseWindowsPowerShell -WarningAction SilentlyContinue
 Add-AppxPackage -Path $signed
@@ -51,8 +51,8 @@ $r | ConvertTo-Json -Depth 6 | Write-Host
 if (!$r.waiting -or !$r.streaming -or !$r.waitingAgain) { throw 'luong chinh khong chay het' }
 if ($r.store -ne $true -or $r.updateButton -ne $false) { throw 'ban Store con nut kiem tra cap nhat' }
 if (!(Test-Path "$data\settings.json") -or (Test-Path "$env:APPDATA\Brimcast-Store-test")) { throw 'du lieu khong nam trong goi' }
-if ((Get-Content "$data\settings.json" -Raw) -notmatch '"youtube":\s*false') { throw 'khong mang duoc cai dat tu ban GitHub sang' }
-if ((Get-Content "$env:APPDATA\Brimcast-test\settings.json" -Raw).Trim() -ne '{"youtube":false}') { throw 'ban Store sua cai dat cua ban GitHub' }
+if ((Get-Content "$data\settings.json" -Raw) -notmatch '"hud":\s*true') { throw 'khong mang duoc cai dat tu ban GitHub sang' }
+if ((Get-Content "$env:APPDATA\Brimcast-test\settings.json" -Raw).Trim() -ne '{"hud":true}') { throw 'ban Store sua cai dat cua ban GitHub' }
 if (Get-Process brimcast-engine -ErrorAction SilentlyContinue) { throw 'engine con chay sau khi dong app' }
 
 $fw = Get-NetFirewallApplicationFilter -PolicyStore ActiveStore | Where-Object Program -like '*brimcast-engine.exe' | Get-NetFirewallRule

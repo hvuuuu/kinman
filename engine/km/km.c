@@ -1,7 +1,6 @@
 /* Brimcast – lõi điều khiển engine. GPL-3.0-or-later. */
 #include "km.h"
 #include "km_input.h"
-#include "../lib/raop.h"
 #include <gst/video/video.h>
 #include <plist/plist.h>
 #include <stdarg.h>
@@ -131,7 +130,6 @@ bool km_set_option(const char *k, const char *v) {
         if (!strncmp(k, "mode-", 5) && !strcmp(k + 5, scene_name[i])) return set_mode((km_scene_t) i, v);
     if (!strcmp(k, "demo")) { g_free(demo_file); demo_file = g_strdup(v); return true; }
     if (!strcmp(k, "demo-once")) { demo_loop = false; return true; }
-    if (!strcmp(k, "youtube-height")) { raop_set_video_height(atoi(v)); return true; }     /* dùng từ video kế tiếp */
     km_window_command(k, v);
     return true;
 }

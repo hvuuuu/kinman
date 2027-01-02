@@ -12,7 +12,7 @@ plug = W32(eng / "lib/gstreamer-1.0")
 env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("GST_", "GIO_", "MSYS", "MINGW"))}
 if not WINE: win = os.environ["SystemRoot"]; env["PATH"] = rf"{win}\System32;{win}"
 env.update(LANG="vi_VN.UTF-8", GST_PLUGIN_PATH=plug, GST_PLUGIN_SYSTEM_PATH=plug, GST_PLUGIN_SCANNER=W32(eng / "bin/gst-plugin-scanner.exe"),
-           GST_REGISTRY=W32(out / "registry.bin"), GIO_MODULE_DIR=W32(eng / "lib/gio/modules"), GST_DEBUG="2", GST_DEBUG_NO_COLOR="1")
+           GST_REGISTRY=W32(out / "registry.bin"), GST_DEBUG="2", GST_DEBUG_NO_COLOR="1")
 exe = ([WINE] if WINE else []) + [str(eng / "bin/brimcast-engine.exe")]
 NOWIN = {} if WINE else {"creationflags": 0x08000000}
 fails = []
@@ -109,7 +109,7 @@ FRAME = {"video": ((1920, 884), (1572, 884)), "film": ((1920, 884), (1572, 658))
 CASES += [CASES[-1]] * 2          # bộ giải mã H.265 từng kẹt hẳn, chừng hai lần thì một: chạy lại cho chắc
 for name, args, modes in CASES:
     print(f"== {name}", flush=True)
-    r = Run(name, *args, "-hls", "-as", "0", "-kmo", "display", disp, "-kmo", "demo", W32(samples / f"{name}.kmv"))
+    r = Run(name, *args, "-as", "0", "-kmo", "display", disp, "-kmo", "demo", W32(samples / f"{name}.kmv"))
     check(r.wait(lambda r: (r.last("stats") or {}).get("shown", 0) > 0, 40), "co hinh len man")
     if r.last("stats") is None or r.p.poll() is not None:
         print(f"   engine: {r.p.poll()}; log:\n" + "\n".join("   | " + l[:300] for l in (out / f"{name}.log").read_text("utf-8", "replace").splitlines()[-60:]), flush=True)
@@ -140,7 +140,7 @@ for name, args, modes in CASES:
     now = shot("restored").size; check(now == (W, H), f"tra lai che do man: {now}")
 
 print("== cua so, tieng, mang", flush=True)
-r = Run("idle", "-s", "1920x1080@60", "-hls")           # như lúc chờ iPhone thật, có bật tiếng
+r = Run("idle", "-s", "1920x1080@60")           # như lúc chờ iPhone thật, có bật tiếng
 check(r.wait(lambda r: r.last("ready"), 30), "san sang nhan iPhone"); port = (r.last("ready") or {}).get("port")
 import urllib.request, socket
 try:

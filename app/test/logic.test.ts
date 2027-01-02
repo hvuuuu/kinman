@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { LoadWatch } from '../src/main/adapt'
-import { liveOptions, cleanName, effectiveTier, newPinId, qualityFor, sessionArgs } from '../src/main/args'
+import { cleanName, effectiveTier, newPinId, qualityFor, sessionArgs } from '../src/main/args'
 import { type Clip, ClipShare } from '../src/main/clip'
 import { Control, type ControlEvent } from '../src/main/control'
 import { dataDir, storeDir } from '../src/main/migrate'
@@ -69,12 +69,6 @@ it('file cài đặt hỏng không làm sai kiểu', () => {
   // nâng từ 0.3.0: một kiểu hình chung thành ba
   expect(merge(defaults('vi'), { mode: 'fill' }).modes).toEqual({ video: 'fill', game: 'fill', portrait: 'fill' })
   expect(merge(defaults('vi'), { theme: 'dark' }).theme).toBe('dark')
-})
-
-it('độ nét YouTube: đổi ngay không cần khởi động lại engine, giá trị lạ thì bỏ', () => {
-  const s = merge(defaults('vi'), { youtubeHeight: 1440 })
-  expect(liveOptions(s)).toContainEqual(['youtube-height', '1440']); expect(sessionArgs(s, mon(1080))).toEqual(sessionArgs(defaults('vi'), mon(1080)))
-  expect(merge(s, { youtubeHeight: 999 }).youtubeHeight).toBe(1440); expect(defaults('vi').youtubeHeight).toBe(1080)
 })
 
 it('mã PIN: chỉ bật khi có đủ địa chỉ và danh sách máy đã ghép', () => {

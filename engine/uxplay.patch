@@ -14,91 +14,10 @@ index 4fafab4..503410c 100644
        target_link_libraries( uxplay ${DBUS_LIBRARY})
  endif()
 diff --git a/lib/http_handlers.h b/lib/http_handlers.h
-index 5e89c45..478e688 100644
+index 1eb3687..de5d6a3 100644
 --- a/lib/http_handlers.h
 +++ b/lib/http_handlers.h
-@@ -45,6 +45,60 @@ get_playlist_by_uuid(raop_t *raop, const char *uuid) {
-     return -1;
- }
- 
-+/* Brimcast: YouTube mời cùng lúc nhiều kiểu nén (H.264, VP9, AV1). Mạng chậm đi mà trình phát phải đổi sang
-+ * kiểu nén khác thì hlsdemux2 đứng hình, chỉ còn tiếng. Nên chỉ để lại một kiểu, đổi cỡ hình trong kiểu đó thôi:
-+ * VP9 khi cần trên 1080p và có đủ cỡ từ nhỏ tới lớn, còn lại là H.264. */
-+typedef enum { KM_OTHER, KM_AVC, KM_VP9 } km_family_t;
-+static km_family_t km_variant(const char *line, size_t len, int *height) {
-+    char l[1024]; snprintf(l, sizeof(l), "%.*s", (int) (len < sizeof(l) ? len : sizeof(l) - 1), line);
-+    const char *res = strstr(l, "RESOLUTION="), *x = res ? strchr(res, 'x') : NULL;
-+    int w = res ? atoi(res + 11) : 0, h = x ? atoi(x + 1) : 0;
-+    /* gọi tên như YouTube: phim 3840x1600 là 2160p, clip dọc 1080x1920 là 1080p */
-+    int lo = w < h ? w : h, hi = (w < h ? h : w) * 9 / 16;
-+    *height = lo > hi ? lo : hi;
-+    if (!*height) return KM_OTHER;
-+    if (strstr(l, "avc1.") || strstr(l, "avc3.")) return KM_AVC;
-+    /* vp09.02 là HDR */
-+    return strstr(l, "vp09.00.") ? KM_VP9 : KM_OTHER;
-+}
-+
-+static volatile int km_video_height = 1080;
-+void raop_set_video_height(int height) { if (height > 0) km_video_height = height; }
-+
-+/* Chỉ để lại một mức hình: mức cao nhất không vượt mức người dùng chọn, cùng cỡ thì lấy H.264.
-+ * Có nhiều mức thì hlsdemux2 đổi qua lại theo mạng; đổi kiểu nén giữa chừng là hình đứng hẳn, và trên
-+ * Windows log thật cho thấy vừa đổi cỡ vừa nhảy tới đoạn xem dở cũng đứng. */
-+static void km_one_variant(char *playlist, logger_t *logger) {
-+    static const char tag[] = "#EXT-X-STREAM-INF:";
-+    int want = km_video_height, best = 0, lowest = 99999, count[3] = { 0 }, h;
-+    km_family_t keep = KM_OTHER;
-+    for (const char *l = playlist; (l = strstr(l, tag)); l += sizeof(tag)) {
-+        km_family_t f = km_variant(l, strcspn(l, "\n"), &h);
-+        count[f]++;
-+        if (f == KM_OTHER) continue;
-+        if (h <= want ? h > best || (h == best && f == KM_AVC) : !best && (h < lowest || (h == lowest && f == KM_AVC))) {
-+            keep = f;
-+            if (h <= want) best = h; else lowest = h;
-+        }
-+    }
-+    if (keep == KM_OTHER) return;
-+    if (!best) best = lowest;       /* clip chỉ có mức cao hơn: lấy mức thấp nhất */
-+    char *out = playlist;
-+    for (char *p = playlist; *p; ) {
-+        size_t n = strcspn(p, "\n"); n += p[n] == '\n';
-+        if (!strncmp(p, tag, sizeof(tag) - 1)) {
-+            bool ok = km_variant(p, n, &h) == keep && h == best;
-+            size_t uri = strcspn(p + n, "\n"); uri += p[n + uri] == '\n';
-+            n += uri;
-+            if (!ok) { p += n; continue; }
-+        }
-+        memmove(out, p, n); out += n; p += n;
-+    }
-+    *out = '\0';
-+    logger_log(logger, LOGGER_INFO, "video variants: %d H.264, %d VP9, %d other; using %s %dp", count[KM_AVC], count[KM_VP9], count[KM_OTHER],
-+               keep == KM_VP9 ? "VP9" : "H.264", best);
-+}
-+
- static void
- http_handler_server_info(raop_conn_t *conn, http_request_t *request, http_response_t *response,
-                          char **response_data, int *response_datalen)  {
-@@ -163,7 +217,9 @@ http_handler_rate(raop_conn_t *conn, http_request_t *request, http_response_t *r
-     if (rate_value != 0.0f && (raop->current_video < 0 || raop->hls_item_loading)) {
-         /* do not resume the player while it holds a removed item, or the previous item while the
-            playlists of the next one are being fetched (on_video_play will start it) */
--        logger_log(raop->logger, LOGGER_INFO, "rate %f ignored: no current video loaded", rate_value);
-+        logger_log(raop->logger, LOGGER_INFO, "rate %f: no current video loaded, kept for the next one", rate_value);
-+        /* Brimcast: iPhone gửi tốc độ trước khi mở video; số âm nghĩa là chỉ nhớ, chưa phát */
-+        raop->callbacks.on_video_rate(raop->callbacks.cls, -rate_value);
-         return;
-     }
-     raop->callbacks.on_video_rate(raop->callbacks.cls, rate_value);
-@@ -870,6 +926,8 @@ http_handler_action(raop_conn_t *conn, http_request_t *request, http_response_t
-                 }
-             }
- 
-+            km_one_variant(playlist, raop->logger);
-+
-             const char *uri_prefix = get_uri_prefix(airplay_video);
-             char ** uri_list = NULL;
-             int num_uri = 0;
-@@ -883,6 +941,12 @@ http_handler_action(raop_conn_t *conn, http_request_t *request, http_response_t
+@@ -629,6 +629,12 @@ http_handler_action(raop_conn_t *conn, http_request_t *request, http_response_t
              create_media_uri_table(uri_prefix, playlist, playlist_len, &uri_list, &num_uri);	
              char *new_master = adjust_master_playlist (playlist, playlist_len,  uri_prefix, uri_local_prefix);
              free(playlist);
@@ -180,7 +99,7 @@ index 5c6df82..6cb5cc4 100644
  
      const char *salt = "Pair-Setup-AES-Key";
 diff --git a/lib/raop.c b/lib/raop.c
-index f74d8b5..85509d8 100644
+index 451d5ac..696bda5 100644
 --- a/lib/raop.c
 +++ b/lib/raop.c
 @@ -77,6 +77,10 @@ struct raop_s {
@@ -194,7 +113,7 @@ index f74d8b5..85509d8 100644
    
       /* public key as string */
      char pk_str[2*ED25519_KEY_SIZE + 1];
-@@ -140,6 +144,27 @@ struct raop_conn_s {
+@@ -128,6 +132,27 @@ struct raop_conn_s {
  };
  typedef struct raop_conn_s raop_conn_t;
  
@@ -222,7 +141,7 @@ index f74d8b5..85509d8 100644
  #include "raop_handlers.h"
  #include "http_handlers.h"
  
-@@ -297,6 +322,18 @@ conn_request(void *ptr, http_request_t *request, http_response_t **response) {
+@@ -284,6 +309,18 @@ conn_request(void *ptr, http_request_t *request, http_response_t **response) {
      const char *host = http_request_get_header(request, "Host");
      hls_request =  (host && !cseq && !client_session_id);
  
@@ -241,7 +160,7 @@ index f74d8b5..85509d8 100644
      if (conn->connection_type == CONNECTION_TYPE_UNKNOWN) {
          if (cseq || ble) {
              if (httpd_count_connection_type(raop->httpd, CONNECTION_TYPE_RAOP)) {
-@@ -791,7 +828,7 @@ int raop_set_plist(raop_t *raop, const char *plist_item, const int value) {
+@@ -770,7 +807,7 @@ int raop_set_plist(raop_t *raop, const char *plist_item, const int value) {
          raop->overscanned = (uint8_t) (value ? 1 : 0);
          if ((int) raop->overscanned  != value) retval = 1;
      } else if (strcmp(plist_item, "clientFPSdata") == 0) {
@@ -250,29 +169,15 @@ index f74d8b5..85509d8 100644
          if ((int) raop->clientFPSdata  != value) retval = 1;
      } else if (strcmp(plist_item, "audio_delay_micros") == 0) {
          if (value >= 0 && value <= 10 * SECOND_IN_USECS) {     
-@@ -908,7 +945,7 @@ void raop_destroy_airplay_video(raop_t *raop, int id) {
+@@ -887,7 +924,7 @@ void raop_destroy_airplay_video(raop_t *raop, int id) {
  
  void raop_handle_eos(raop_t *raop) {
      int id = raop->current_video;
 -    assert (id >= 0);
 +    if (id < 0) return;     /* video vừa bị iPhone gỡ */
-     airplay_video_t *airplay_video = raop->airplay_video[id];
-     if (airplay_video && get_playback_uuid(airplay_video) && get_apple_session_id(airplay_video)) {
-         reverse_video_item_ended(raop, raop->event_session_id, get_playback_uuid(airplay_video),
-diff --git a/lib/raop.h b/lib/raop.h
-index dd9c774..b164dee 100644
---- a/lib/raop.h
-+++ b/lib/raop.h
-@@ -136,6 +136,9 @@ uint64_t get_local_time();
- void raop_handle_eos(raop_t *raop);
- void ntp_global_init(void);
- 
-+/* Brimcast: độ nét video YouTube người dùng chọn (720, 1080...) */
-+RAOP_API void raop_set_video_height(int height);
-+
- RAOP_API raop_t *raop_init(raop_callbacks_t *callbacks);
- RAOP_API int raop_init2(raop_t *raop, int nohold, const char *device_id, const char *keyfile);
- RAOP_API void raop_set_log_level(raop_t *raop, int level);
+     raop_destroy_airplay_video(raop, id);
+     raop->current_video = -1;
+     /* reset video without deleting raop->airplay_video */
 diff --git a/lib/raop_handlers.h b/lib/raop_handlers.h
 index c9a8d5e..27ff8ee 100644
 --- a/lib/raop_handlers.h
@@ -368,7 +273,7 @@ index 01a4eed..cdf0e42 100644
  target_link_libraries ( renderers PUBLIC airplay )
  
 diff --git a/renderers/video_renderer.c b/renderers/video_renderer.c
-index b6c1f1c..6c145b6 100644
+index b6c1f1c..2e8f96e 100644
 --- a/renderers/video_renderer.c
 +++ b/renderers/video_renderer.c
 @@ -23,6 +23,7 @@
@@ -492,7 +397,7 @@ index b6c1f1c..6c145b6 100644
      for (int i = 0; i < n_renderers; i++) {
          if (renderer_type[i]) {
              video_renderer_destroy_instance(renderer_type[i]);
-@@ -820,13 +844,34 @@ static void get_stream_status_name(GstStreamStatusType type, char *name, size_t
+@@ -820,13 +844,31 @@ static void get_stream_status_name(GstStreamStatusType type, char *name, size_t
      }
  }
  
@@ -511,12 +416,9 @@ index b6c1f1c..6c145b6 100644
 +    if (!renderer || !hls_video || !hls_seek_enabled || hls_rate == hls_rate_applied) return;     /* chưa mở xong thì áp dụng khi bắt đầu phát */
 +    if (gst_element_query_position(renderer->pipeline, GST_FORMAT_TIME, &pos)) hls_seek(renderer->pipeline, pos);
 +}
-+void video_renderer_next_rate(float rate) { hls_rate = rate; }
-+/* ghi lại bộ giải mã đang dùng, để log gửi về biết máy giải mã bằng gì */
++/* YouTube mặc định mở ở 720p rồi lên dần; bắt đầu cao, không kịp thì hlsdemux2 tự hạ */
 +static void on_hls_element(GstBin *bin, GstBin *sub, GstElement *e, gpointer d) {
-+    GstElementFactory *f = gst_element_get_factory(e);
-+    if (f && gst_element_factory_list_is_type(f, GST_ELEMENT_FACTORY_TYPE_DECODER | GST_ELEMENT_FACTORY_TYPE_SINK))
-+        logger_log(logger, LOGGER_INFO, "hls element: %s", GST_OBJECT_NAME(f));
++    if (g_object_class_find_property(G_OBJECT_GET_CLASS(e), "start-bitrate")) g_object_set(e, "start-bitrate", 25000000u, NULL);
 +}
 +
  static void hls_video_seek_to_start_position(GstElement *pipeline) {
@@ -530,13 +432,7 @@ index b6c1f1c..6c145b6 100644
              hls_requested_start_position = 0;
          } else {
              g_print("*** seek to requested_start_position failed\n"); 
-@@ -919,11 +964,13 @@ static gboolean gstreamer_video_pipeline_bus_callback(GstBus *bus, GstMessage *m
-                 hls_buffer_empty = FALSE;
-                 renderer->buffering_level = percent;
-                 logger_log(logger, LOGGER_DEBUG, "Buffering :%d percent done", percent);
-+                static bool waiting;
-+                if (waiting != (percent < 100)) { waiting = percent < 100; logger_log(logger, LOGGER_INFO, "hls buffering: %d%%, position %.1f", percent, pos / 1e9); }
-                 if (percent < 100) {
+@@ -923,7 +965,7 @@ static gboolean gstreamer_video_pipeline_bus_callback(GstBus *bus, GstMessage *m
                      gst_element_set_state (renderer->pipeline, GST_STATE_PAUSED);
                  } else {
                      hls_buffer_full = TRUE;
@@ -545,7 +441,7 @@ index b6c1f1c..6c145b6 100644
                  }
              }
          }
-@@ -935,6 +982,7 @@ static gboolean gstreamer_video_pipeline_bus_callback(GstBus *bus, GstMessage *m
+@@ -935,6 +977,7 @@ static gboolean gstreamer_video_pipeline_bus_callback(GstBus *bus, GstMessage *m
          gboolean closed_window = FALSE;
          gst_message_parse_error (message, &err, &debug);
          logger_log(logger, LOGGER_INFO, "GStreamer error (video): %s %s", GST_MESSAGE_SRC_NAME(message),err->message);
@@ -553,15 +449,7 @@ index b6c1f1c..6c145b6 100644
          if (strstr(err->message, "Output window was closed")) {
              closed_window = TRUE;
          }
-@@ -978,6 +1026,7 @@ static gboolean gstreamer_video_pipeline_bus_callback(GstBus *bus, GstMessage *m
-                      gst_element_state_get_name (old_state),
-                      gst_element_state_get_name (new_state));
-             } 
-+            logger_log(logger, LOGGER_INFO, "hls player: %s to %s, position %.1f", gst_element_state_get_name(old_state), gst_element_state_get_name(new_state), pos / 1e9);
-             if (new_state != GST_STATE_PLAYING) {
-                 hls_playing = FALSE;
-                 break;
-@@ -1000,6 +1049,10 @@ static gboolean gstreamer_video_pipeline_bus_callback(GstBus *bus, GstMessage *m
+@@ -1000,6 +1043,10 @@ static gboolean gstreamer_video_pipeline_bus_callback(GstBus *bus, GstMessage *m
  
              if (hls_requested_start_position && hls_seek_enabled) {
                  hls_video_seek_to_start_position(renderer->pipeline);
@@ -572,7 +460,7 @@ index b6c1f1c..6c145b6 100644
              }
  
          }
-@@ -1090,6 +1143,9 @@ int video_renderer_choose_codec_and_size (bool video_is_jpeg, bool video_is_h265
+@@ -1090,6 +1137,9 @@ int video_renderer_choose_codec_and_size (bool video_is_jpeg, bool video_is_h265
              renderer_used = renderer_type[type_264];
          }
      }
@@ -582,7 +470,7 @@ index b6c1f1c..6c145b6 100644
      if (renderer_used == NULL) {
          return -1;
      } else if (renderer_used == renderer) {
-@@ -1154,7 +1210,7 @@ bool video_get_playback_info(double *duration, double *position, double *seek_st
+@@ -1154,7 +1204,7 @@ bool video_get_playback_info(double *duration, double *position, double *seek_st
      *rate = 0.0f;
      switch (state) {
      case GST_STATE_PLAYING:
@@ -591,7 +479,7 @@ index b6c1f1c..6c145b6 100644
      default:
          break;
      }
-@@ -1192,12 +1248,10 @@ void video_renderer_seek(float position) {
+@@ -1192,12 +1242,10 @@ void video_renderer_seek(float position) {
      seek_position =  seek_position > hls_duration  - 1000 ? hls_duration - 1000 : seek_position;
      g_print("SCRUB: seek to %f secs =  %" GST_TIME_FORMAT ", duration = %" GST_TIME_FORMAT "\n", position,
              GST_TIME_ARGS(seek_position),  GST_TIME_ARGS(hls_duration));
@@ -607,21 +495,20 @@ index b6c1f1c..6c145b6 100644
          g_print("seek failed\n");
      }
 diff --git a/renderers/video_renderer.h b/renderers/video_renderer.h
-index 4a6e012..b62140d 100644
+index 4a6e012..ed5dccb 100644
 --- a/renderers/video_renderer.h
 +++ b/renderers/video_renderer.h
-@@ -66,6 +66,9 @@ void video_renderer_set_device_model(const char *model, const char *name);
+@@ -66,6 +66,8 @@ void video_renderer_set_device_model(const char *model, const char *name);
  void video_renderer_set_track_metadata(const char *title, const char *artist, const char *album);
  void video_renderer_pause ();
  void video_renderer_hls_ready ();
 +void video_renderer_set_rate(float rate);
 +bool video_renderer_is_hls(void);
-+void video_renderer_next_rate(float rate);     /* tốc độ cho video sắp mở */
  void video_renderer_seek(float position);
  void video_renderer_set_start(float position);
  void video_renderer_resume ();
 diff --git a/uxplay.cpp b/uxplay.cpp
-index 64d4f63..2729309 100644
+index 86e84cc..d89c886 100644
 --- a/uxplay.cpp
 +++ b/uxplay.cpp
 @@ -20,6 +20,8 @@
@@ -658,7 +545,7 @@ index 64d4f63..2729309 100644
  static unsigned int open_connections= 0;
  static std::string videosink = "autovideosink";
  static std::string videosink_options = "";
-@@ -199,7 +210,7 @@ static guint gst_x11_window_id = 0;
+@@ -195,7 +206,7 @@ static guint gst_x11_window_id = 0;
  static guint video_eos_watch_id = 0;
  static guint progress_id = 0;
  static guint gst_hls_position_id = 0;
@@ -667,7 +554,7 @@ index 64d4f63..2729309 100644
  static guint missed_feedback_limit = MISSED_FEEDBACK_LIMIT;
  static guint missed_feedback = 0;
  static guint playbin_version = DEFAULT_PLAYBIN_VERSION;
-@@ -687,6 +698,21 @@ static gboolean feedback_callback(gpointer loop) {
+@@ -683,6 +694,21 @@ static gboolean feedback_callback(gpointer loop) {
      return TRUE;
  }
  
@@ -689,7 +576,7 @@ index 64d4f63..2729309 100644
  static gboolean reset_callback(gpointer loop) {
      if (reset_loop) {
          g_main_loop_quit((GMainLoop *) loop);
-@@ -836,9 +862,7 @@ static void main_loop()  {
+@@ -826,9 +852,7 @@ static void main_loop()  {
      GMainLoop *loop = g_main_loop_new(NULL,FALSE);
      relaunch_video = false;
      monitor_progress = false;
@@ -699,7 +586,7 @@ index 64d4f63..2729309 100644
      n_video_renderers = 0;
      n_audio_renderers = 0;
      if (use_video) {
-@@ -1925,6 +1949,14 @@ static void parse_arguments (int argc, char *argv[]) {
+@@ -1915,6 +1939,14 @@ static void parse_arguments (int argc, char *argv[]) {
              video_converter = "v4l2convert";
          } else if (arg == "-fs" ) {
              fullscreen = true;
@@ -714,10 +601,10 @@ index 64d4f63..2729309 100644
          } else if (arg == "-FPSdata") {
              show_client_FPS_data = true;
          } else if (arg == "-reset") {
-@@ -2645,11 +2677,14 @@ extern "C" void video_reset(void *cls, reset_type_t type) {
-     if (type != RESET_TYPE_HLS_EOS) {
-         hls_eos_duration = -1.0;
-     }
+@@ -2632,11 +2664,14 @@ static bool check_blocked_client(char *deviceid) {
+ //to be simplified
+ 
+ extern "C" void video_reset(void *cls, reset_type_t type) {
 +    const unsigned round = km_round;
 +    static const char *const what[] = { "nohold", "mirror ended", "video ended", "video eos", "video play", "mirror handed over to video" };
 +    LOGI("reset requested: %s (round %u, video open %d)", what[type], round, (int) video_renderer_is_hls());
@@ -730,7 +617,7 @@ index 64d4f63..2729309 100644
              raop_destroy_airplay_video(raop, -1);
          }
      case RESET_TYPE_HLS_EOS:
-@@ -2671,6 +2706,10 @@ extern "C" void video_reset(void *cls, reset_type_t type) {
+@@ -2658,6 +2693,10 @@ extern "C" void video_reset(void *cls, reset_type_t type) {
          break;
      case RESET_TYPE_RTP_TO_HLS_TEARDOWN:
          LOGD("video_reset: type = RTP_to_HLS_Shutdown");
@@ -741,7 +628,7 @@ index 64d4f63..2729309 100644
          preserve_connections = true;
      case RESET_TYPE_RTP_SHUTDOWN:
          LOGD("video_reset: type = RTP_Shutdown");      
-@@ -2686,7 +2725,7 @@ extern "C" void video_reset(void *cls, reset_type_t type) {
+@@ -2673,7 +2712,7 @@ extern "C" void video_reset(void *cls, reset_type_t type) {
              video_renderer_stop();
          }
          if (hls_support) {
@@ -750,7 +637,7 @@ index 64d4f63..2729309 100644
              raop_destroy_airplay_video(raop, -1);
          }
          raop_remove_hls_connections(raop);
-@@ -2701,9 +2740,22 @@ extern "C" void video_reset(void *cls, reset_type_t type) {
+@@ -2688,9 +2727,22 @@ extern "C" void video_reset(void *cls, reset_type_t type) {
          g_assert(FALSE);
          break;
      }
@@ -773,7 +660,7 @@ index 64d4f63..2729309 100644
  extern "C" int video_set_codec_and_size(void *cls, video_codec_t codec, unsigned short width_source,
                                          unsigned short height_source, unsigned short x_offset,
                                          unsigned short y_offset, unsigned short width, unsigned short height) {
-@@ -2721,10 +2773,20 @@ extern "C" int video_set_codec_and_size(void *cls, video_codec_t codec, unsigned
+@@ -2708,10 +2760,20 @@ extern "C" int video_set_codec_and_size(void *cls, video_codec_t codec, unsigned
      geom.y_offset = (int) y_offset;
      geom.width = (int) width;
      geom.height = (int) height;
@@ -794,7 +681,7 @@ index 64d4f63..2729309 100644
      int margin = 10;
      int spacing = 3;
      char *image = create_pin_display(pin, margin, spacing);
-@@ -2765,6 +2827,7 @@ extern "C" void export_dacp(void *cls, const char *active_remote, const char *da
+@@ -2752,6 +2814,7 @@ extern "C" void export_dacp(void *cls, const char *active_remote, const char *da
  
  extern "C" void conn_init (void *cls) {
      open_connections++;
@@ -802,7 +689,7 @@ index 64d4f63..2729309 100644
      LOGD("Open connections: %i", open_connections);
      //video_renderer_update_background(1);
  }
-@@ -2772,6 +2835,7 @@ extern "C" void conn_init (void *cls) {
+@@ -2759,6 +2822,7 @@ extern "C" void conn_init (void *cls) {
  extern "C" void conn_destroy (void *cls) {
      //video_renderer_update_background(-1);
      open_connections--;
@@ -810,7 +697,7 @@ index 64d4f63..2729309 100644
      LOGD("Open connections: %i", open_connections);
      if (open_connections == 0) {
          remote_clock_offset = 0;
-@@ -2796,6 +2860,7 @@ extern "C" void conn_reset (void *cls, int reason) {
+@@ -2783,6 +2847,7 @@ extern "C" void conn_reset (void *cls, int reason) {
      switch (reason) {
      case 1:
          LOGI("*** ERROR lost connection with client (network problem?)");
@@ -818,7 +705,7 @@ index 64d4f63..2729309 100644
  	break;
      case 2:
          LOGI("*** ERROR Unsupported HLS streaming source: (exit attempt to stream)");
-@@ -2830,6 +2895,7 @@ extern "C" void report_client_request(void *cls, char *deviceid, char * model, c
+@@ -2817,6 +2882,7 @@ extern "C" void report_client_request(void *cls, char *deviceid, char * model, c
          *admit = false;
          LOGI("*** attempt to connect by blocked client (clientID %s): DENIED\n", deviceid);
      }
@@ -826,7 +713,7 @@ index 64d4f63..2729309 100644
      // Pass device model to renderer for device frame display
      if (*admit && use_video) {
          video_renderer_set_device_model(model, name);
-@@ -2988,6 +3054,7 @@ extern "C" void audio_set_volume (void *cls, float volume) {
+@@ -2975,6 +3041,7 @@ extern "C" void audio_set_volume (void *cls, float volume) {
  extern "C" void audio_get_format (void *cls, unsigned char *ct, unsigned short *spf, bool *usingScreen, bool *isMedia, uint64_t *audioFormat) {
      unsigned char type;
      LOGI("ct=%d spf=%d usingScreen=%d isMedia=%d  audioFormat=0x%lx",*ct, *spf, *usingScreen, *isMedia, (unsigned long) *audioFormat);
@@ -834,7 +721,7 @@ index 64d4f63..2729309 100644
      switch (*ct) {
      case 2:
          type = 0x20;
-@@ -3150,12 +3217,12 @@ extern "C" void get_custom_profile(void *cls, const char **custom_profile) {
+@@ -3137,12 +3204,12 @@ extern "C" void get_custom_profile(void *cls, const char **custom_profile) {
  extern "C" void on_video_play(void *cls, const char* location, const float start_position) {
      /* start_position needs to be implemented */
      video_renderer_set_start(start_position);
@@ -851,7 +738,7 @@ index 64d4f63..2729309 100644
  }
  
  extern "C" void on_video_scrub(void *cls, const float position) {
-@@ -3165,12 +3232,13 @@ extern "C" void on_video_scrub(void *cls, const float position) {
+@@ -3152,7 +3219,8 @@ extern "C" void on_video_scrub(void *cls, const float position) {
  
  extern "C" void on_video_rate(void *cls, const float rate) {
      LOGI("on_video_rate = %7.5f\n", rate);
@@ -861,13 +748,7 @@ index 64d4f63..2729309 100644
          video_renderer_resume();
      } else if (rate ==  0.0f) {
          video_renderer_pause();
-     } else  {
--        LOGI("on_video_rate: ignoring unexpected value rate = %f\n", rate);
-+        video_renderer_next_rate(-rate);
-     }
- }
- 
-@@ -3317,7 +3385,7 @@ static int start_raop_server (unsigned short display[5], unsigned short tcp[3],
+@@ -3290,7 +3358,7 @@ static int start_raop_server (unsigned short display[5], unsigned short tcp[3],
      if (display[3]) raop_set_plist(raop, "maxFPS", (int) display[3]);
      if (display[4]) raop_set_plist(raop, "overscanned", (int) display[4]);
  
@@ -876,7 +757,7 @@ index 64d4f63..2729309 100644
      if (audiodelay >= 0) raop_set_plist(raop, "audio_delay_micros", audiodelay);
      if (pin_pw == 1) raop_set_plist(raop, "pin", (int) pin);
      if (hls_support) raop_set_plist(raop, "hls", 1);
-@@ -3452,6 +3520,7 @@ void real_main (int argc, char *argv[]) {
+@@ -3425,6 +3493,7 @@ void real_main (int argc, char *argv[]) {
  #else
  int main (int argc, char *argv[]) {
  #endif
@@ -884,7 +765,7 @@ index 64d4f63..2729309 100644
      std::vector<char> server_hw_addr;
      std::string config_file = "";
  
-@@ -3748,6 +3817,7 @@ int main (int argc, char *argv[]) {
+@@ -3721,6 +3790,7 @@ int main (int argc, char *argv[]) {
      } else {
          LOGI("audio_disabled");
      }
@@ -892,7 +773,7 @@ index 64d4f63..2729309 100644
      if (use_video) {
          video_renderer_init(render_logger, server_name.c_str(), videoflip, video_parser.c_str(), rtp_pipeline.c_str(),
                              video_decoder.c_str(), video_converter.c_str(), videosink.c_str(),
-@@ -3839,10 +3909,22 @@ int main (int argc, char *argv[]) {
+@@ -3812,10 +3882,22 @@ int main (int argc, char *argv[]) {
          stop_dnssd();
          cleanup();
      }
@@ -915,7 +796,7 @@ index 64d4f63..2729309 100644
      if (relaunch_video) {
          if (reset_httpd) {
              raop_stop_httpd(raop);
-@@ -3850,9 +3932,10 @@ int main (int argc, char *argv[]) {
+@@ -3823,9 +3905,10 @@ int main (int argc, char *argv[]) {
          if (use_audio) {
              audio_renderer_stop();
          }
@@ -928,7 +809,7 @@ index 64d4f63..2729309 100644
                  url.erase();
                  raop_remove_known_connections(raop);
              }
-@@ -3872,8 +3955,10 @@ int main (int argc, char *argv[]) {
+@@ -3845,8 +3928,10 @@ int main (int argc, char *argv[]) {
          if (mux_to_file) {
              mux_renderer_stop();
          }
@@ -939,7 +820,7 @@ index 64d4f63..2729309 100644
          LOGI("Stopping RAOP Server...");
          stop_raop_server();
          stop_dnssd();
-@@ -3882,6 +3967,7 @@ int main (int argc, char *argv[]) {
+@@ -3855,6 +3940,7 @@ int main (int argc, char *argv[]) {
  }
   
  static void cleanup() {

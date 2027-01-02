@@ -48,7 +48,6 @@ export function sessionArgs(s: Settings, m: Monitor | undefined, pinFile = ''): 
   // iPhone chỉ gửi trên 1080p bằng H.265
   if (q.height > 1080) a.push('-h265')
   if (q.lowLatency) a.push('-vsync', 'no')
-  if (s.youtube) a.push('-hls')
   // thiếu -reg thì UxPlay cho qua cả máy chưa từng nhập mã
   if (s.pin && s.pinId && pinFile) a.push('-m', s.pinId, '-pin', '-reg', pinFile)
   return a
@@ -63,8 +62,7 @@ export function liveOptions(s: Settings): [string, string][] {
     ['monitor', s.monitor],
     ['display', s.display || 'keep'],
     ['ontop', s.onTop ? '1' : '0'],
-    ['fullscreen', s.fullscreen ? '1' : '0'],
-    ['youtube-height', String(s.youtubeHeight)]
+    ['fullscreen', s.fullscreen ? '1' : '0']
   ]
 }
 

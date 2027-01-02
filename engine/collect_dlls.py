@@ -3,7 +3,7 @@ import pathlib, re, shutil, subprocess, sys
 out, src, objdump = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3]
 have = {p.name.lower(): p for p in src.glob("*.dll")}
 # nạp động nên không có trong bảng import
-extra = ["soup-3.0-0.dll"]
+extra = []
 SYSTEM = re.compile(r"^(api-ms-win|ext-ms-)|^(kernel32|user32|gdi32|advapi32|shell32|shlwapi|ole32|oleaut32|ws2_32|wsock32|iphlpapi|msvcrt|winmm|d3d11|d3d12|d3d9|dxgi|"
                     r"d3dcompiler_47|dwmapi|dcomp|crypt32|bcrypt|bcryptprimitives|ncrypt|secur32|setupapi|dnsapi|usp10|dwrite|d2d1|windowscodecs|mfplat|mf|mfuuid|mfreadwrite|"
                     r"ntdll|rpcrt4|userenv|version|imm32|comctl32|comdlg32|winhttp|wldap32|normaliz|psapi|dbghelp|dsound|avrt|mmdevapi|cfgmgr32|powrprof|msimg32|opengl32|"
