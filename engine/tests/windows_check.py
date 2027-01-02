@@ -150,6 +150,14 @@ try:
 except Exception as e: check(False, f"ket noi AirPlay: {e}")
 rc, dt = r.quit(); check(rc == 0, f"thoat {rc} sau {dt:.1f}s")
 
+# mở lại app mà đổi cổng thì iPhone còn nhớ cổng cũ, lần nối đầu sẽ lỗi
+again = Run("port-again", "-s", "1920x1080@60", "-as", "0"); again.wait(lambda r: r.last("ready"), 30)
+check((again.last("ready") or {}).get("port") == port, f"mo lai van giu cong {port}: {again.last('ready')}")
+busy = Run("port-busy", "-s", "1920x1080@60", "-as", "0"); busy.wait(lambda r: r.last("ready"), 30); other = (busy.last("ready") or {}).get("port")
+try: socket.create_connection(("127.0.0.1", other), 5).close(); ok = other != port
+except Exception: ok = False
+check(ok, f"cong {port} ban thi lay cong khac: {other}"); busy.quit(); again.quit()
+
 print("== ma PIN", flush=True)
 from pin_check import MAC, check_again, check_pin
 reg = out / "mã pin" / "pin.txt"; reg.parent.mkdir(exist_ok=True); reg.write_bytes(b"")     # app cũng tạo sẵn file rỗng
