@@ -15,7 +15,7 @@ const browser = await chromium.launch()
 for (const [lang, path] of [['en', '/'], ['vi', '/vi']]) {
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, reducedMotion: 'reduce' })
   await page.goto(`http://localhost:${server.address().port}${path}`)
-  await page.addStyleTag({ content: '.hero .lead,.get,.fine,.pickers,.top a:not(.logo){display:none!important}.hero{height:600px;padding:0 0 70px;display:grid;align-items:center}.top .in{padding-bottom:0}h1{font-size:54px}' })
+  await page.addStyleTag({ content: '.hero .lead,.get,.fine,.pickers,.top a:not(.logo),.top button{display:none!important}.hero{height:600px;padding:0 0 70px;display:grid;align-items:center}.top .in{padding-bottom:0}h1{font-size:54px}' })
   await page.evaluate(() => document.fonts.ready)
   await page.screenshot({ path: join(here, `public/og-${lang}.png`) })
 }

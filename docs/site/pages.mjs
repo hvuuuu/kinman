@@ -4,22 +4,22 @@ const download = (label) => `<a class="btn" href="${DL}" data-dl>${label}</a>`
 
 export const ui = {
   en: {
-    name: 'English', locale: 'en_US', skip: 'Skip to content', nav: 'Main', control: 'Control iPhone from PC', source: 'Source code', releases: 'All versions', report: 'Report a problem', privacy: 'Privacy',
+    name: 'English', locale: 'en_US', skip: 'Skip to content', nav: 'Main', theme: 'Switch between light and dark', control: 'Control iPhone from PC', source: 'Source code', releases: 'All versions', report: 'Report a problem', privacy: 'Privacy',
     legal: 'Brimcast is free software under the GPL-3.0-or-later license. It is not affiliated with Apple. AirPlay and iPhone are trademarks of Apple Inc.'
   },
   vi: {
-    name: 'Tiếng Việt', locale: 'vi_VN', skip: 'Tới nội dung', nav: 'Chính', control: 'Điều khiển iPhone từ máy tính', source: 'Mã nguồn', releases: 'Các phiên bản', report: 'Báo lỗi', privacy: 'Quyền riêng tư',
+    name: 'Tiếng Việt', locale: 'vi_VN', skip: 'Tới nội dung', nav: 'Chính', theme: 'Đổi giao diện sáng, tối', control: 'Điều khiển iPhone từ máy tính', source: 'Mã nguồn', releases: 'Các phiên bản', report: 'Báo lỗi', privacy: 'Quyền riêng tư',
     legal: 'Brimcast là phần mềm tự do theo giấy phép GPL-3.0-or-later, không liên quan tới Apple. AirPlay và iPhone là nhãn hiệu của Apple Inc.'
   }
 }
 
 /** Cảnh minh hoạ tự vẽ, 16:9, dùng cho cả màn hình lẫn iPhone */
 const scene = `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-<path fill="#43b3c2" d="M0 0h1600v900H0z"/><path fill="#7fd0d8" d="M0 300h1600v600H0z"/><path fill="#f6e6a2" d="M0 480h1600v420H0z"/><circle cx="420" cy="500" r="120" fill="#fffbe8"/>
-<path fill="#bf4f93" d="M0 610 210 470l170 110 230-190 250 200 190-120 250 130 300-170v470H0z"/><path fill="#8d3a78" d="M610 390l250 200-120-20-60 60-70-90-90 40z"/>
-<path fill="#d14b3b" d="M0 700q260-130 560-30t600-20 440-10v260H0z"/><path fill="#263a63" d="M0 800q320-110 700-20t900-60v180H0z"/>
-<g id="b"><path fill="#e9c93a" d="M1130 90a190 190 0 0 1 190 190c0 110-90 170-140 250h-100c-50-80-140-140-140-250A190 190 0 0 1 1130 90z"/><path fill="#d14b3b" d="M1130 90c-80 0-120 90-120 190 0 110 40 170 70 250h100c30-80 70-140 70-250 0-100-40-190-120-190z"/><path fill="#eef2f9" d="M1130 90c-30 0-45 90-45 190 0 110 15 170 25 250h40c10-80 25-140 25-250 0-100-15-190-45-190z"/><path stroke="#17233b" stroke-width="5" d="m1084 530 14 52m78-52-14 52"/><path fill="#17233b" d="M1092 580h76l-8 50h-60z"/></g>
-<g transform="translate(365 205) scale(.34)"><path fill="#2f52ad" d="M1130 90a190 190 0 0 1 190 190c0 110-90 170-140 250h-100c-50-80-140-140-140-250A190 190 0 0 1 1130 90z"/><path fill="#eef2f9" d="M1130 90c-60 0-90 90-90 190 0 110 30 170 50 250h80c20-80 50-140 50-250 0-100-30-190-90-190z"/><path fill="#17233b" d="M1092 575h76l-8 50h-60z"/></g>
+<path fill="#4f86e8" d="M0 0h1600v900H0z"/><path fill="#9dc0fa" d="M0 300h1600v600H0z"/><path fill="#ffdcc2" d="M0 480h1600v420H0z"/><circle cx="420" cy="500" r="120" fill="#ffffff"/>
+<path fill="#8fa3dc" d="M0 610 210 470l170 110 230-190 250 200 190-120 250 130 300-170v470H0z"/><path fill="#7389c9" d="M610 390l250 200-120-20-60 60-70-90-90 40z"/>
+<path fill="#4c64b0" d="M0 700q260-130 560-30t600-20 440-10v260H0z"/><path fill="#25366b" d="M0 800q320-110 700-20t900-60v180H0z"/>
+<g id="b"><path fill="#ff7d5c" d="M1130 90a190 190 0 0 1 190 190c0 110-90 170-140 250h-100c-50-80-140-140-140-250A190 190 0 0 1 1130 90z"/><path fill="#ff7d5c" d="M1130 90c-80 0-120 90-120 190 0 110 40 170 70 250h100c30-80 70-140 70-250 0-100-40-190-120-190z"/><path fill="#ffffff" d="M1130 90c-30 0-45 90-45 190 0 110 15 170 25 250h40c10-80 25-140 25-250 0-100-15-190-45-190z"/><path stroke="#17233b" stroke-width="5" d="m1084 530 14 52m78-52-14 52"/><path fill="#17233b" d="M1092 580h76l-8 50h-60z"/></g>
+<g transform="translate(365 205) scale(.34)"><path fill="#ffd166" d="M1130 90a190 190 0 0 1 190 190c0 110-90 170-140 250h-100c-50-80-140-140-140-250A190 190 0 0 1 1130 90z"/><path fill="#ffffff" d="M1130 90c-60 0-90 90-90 190 0 110 30 170 50 250h80c20-80 50-140 50-250 0-100-30-190-90-190z"/><path fill="#17233b" d="M1092 575h76l-8 50h-60z"/></g>
 <path fill="#fff" opacity=".4" d="M60 842h1480v8H60z"/><path fill="#fff" d="M60 842h560v8H60z"/><circle cx="620" cy="846" r="15" fill="#fff"/></svg>`
 
 const demo = (t) => `<fieldset class="demo"><div class="set" role="img" aria-label="${t.alt}"><div class="screen">${scene}</div><div class="foot"></div><div class="handset">${scene.replace(' id="b"', '')}</div></div>
@@ -32,8 +32,8 @@ const steps = (list) => `<ol class="steps">${list.map(([a, b]) => `<li><div><h3>
 const faq = (list) => `<div class="faq">${list.map(([a, b]) => `<div><h3>${a}</h3><p>${b}</p></div>`).join('')}</div>`
 const band = (cls, body, id = '') => `<section class="band ${cls}"${id ? ` id="${id}"` : ''}><div class="in">${body}</div></section>`
 const head = (h, p = '') => `<div class="head"><h2>${h}</h2>${p ? `<p class="lead">${p}</p>` : ''}</div>`
-const shot = (lang, alt) => `<div class="shot"><img src="/app-${lang}.webp" width="2080" height="1480" loading="lazy" alt="${alt}"></div>`
-const last = (h, label, more) => `<section class="band blue last"><div class="in"><h2>${h}</h2><div class="get">${download(label)}${more}</div></div></section>`
+const shot = (lang, alt) => `<div class="shot">${[['lt', 'light'], ['dk', 'dark']].map(([c, v]) => `<img class="${c}" src="/app-${lang}-${v}.webp" width="2080" height="1480" loading="lazy" alt="${alt}">`).join('')}</div>`
+const last = (h, label, more) => `<section class="band end last"><div class="in"><h2>${h}</h2><div class="get">${download(label)}${more}</div></div></section>`
 
 export const pages = [
   {
@@ -52,8 +52,8 @@ ${band('', head('Why mirrored video has black bars, and what Brimcast does', 'An
       ['Games and apps', 'Every edge stays visible. The picture is stretched about 22% taller to fill a 16:9 monitor.'],
       ['Holding it upright', 'The whole phone screen is shown at full height.']
     ]) + '<p style="margin-top:36px;max-width:70ch">Prefer something else? Switch between Auto, Fit, Fill and Stretch with <kbd>F3</kbd>. Brimcast remembers your choice for videos, games and upright use separately.</p>')}
-${band('teal', `<div class="two"><div><h2>Control the iPhone with your mouse and keyboard</h2><p class="lead" style="margin-top:18px">Click the picture to tap, drag to swipe, and type on your real keyboard. It works over wifi after one setup with a cable, and copy and paste can work both ways. This part is optional and needs iOS 27 or later.</p><a class="btn" href="/control-iphone-from-pc">See how control works</a></div>${pairs([['Click, drag, scroll', 'Tap, swipe, scroll'], ['Type', 'Type in the selected field'], ['Right click', 'Home'], ['Middle click', 'App switcher'], ['Side button', 'Back']])}</div>`)}
-${band('grey', head('One window, and the picture on the screen you choose') + shot('en', 'The Brimcast window on Windows: a preview of the monitor, picture modes, quality presets, screen settings and iPhone control') + facts([
+${band('grey', `<div class="two"><div><h2>Control the iPhone with your mouse and keyboard</h2><p class="lead" style="margin-top:18px">Click the picture to tap, drag to swipe, and type on your real keyboard. It works over wifi after one setup with a cable, and copy and paste can work both ways. This part is optional and needs iOS 27 or later.</p><a class="btn" href="/control-iphone-from-pc">See how control works</a></div>${pairs([['Click, drag, scroll', 'Tap, swipe, scroll'], ['Type', 'Type in the selected field'], ['Right click', 'Home'], ['Middle click', 'App switcher'], ['Side button', 'Back']])}</div>`)}
+${band('', head('One window, and the picture on the screen you choose') + shot('en', 'The Brimcast window on Windows: a preview of the monitor, picture modes, quality presets, screen settings and iPhone control') + facts([
       ['Up to 4K at 60 fps', 'Brimcast asks for 4K and the iPhone decides what to send. The app shows what really arrives.'],
       ['Made for weak wifi too', 'If the PC or the wifi can’t keep up, Auto asks for a lower quality at the next connection.'],
       ['Any monitor you have', 'Pick the screen, its resolution and refresh rate. Your usual setting comes back afterwards.'],
@@ -61,12 +61,12 @@ ${band('grey', head('One window, and the picture on the screen you choose') + sh
       ['Stays on your network', 'Picture and sound go straight from the iPhone to the PC. Brimcast doesn’t record or upload them.'],
       ['Updates itself', 'New versions download in the background and keep your settings.']
     ]))}
-${band('', head('How to mirror your iPhone to Windows') + steps([
+${band('grey', head('How to mirror your iPhone to Windows') + steps([
       ['Install Brimcast on the PC', `<a href="${DL}">Download the installer</a>, run it and open the app.`],
       ['Use the same wifi', 'Connect the iPhone and the PC to the same network. Turn off VPN on both.'],
       ['Start Screen Mirroring', 'On the iPhone, open Control Center, tap <strong>Screen Mirroring</strong> and choose <strong>Brimcast</strong>.']
     ]) + `<div class="note"><h3>Windows shows a warning the first time</h3><p>The installer isn’t code-signed yet, so SmartScreen stops it. Choose <strong>More info</strong>, then <strong>Run anyway</strong>. Each release comes with SHA-256 checksums, and the <a href="https://github.com/hvuuuu/Brimcast">source code</a> is public.</p></div>`, 'install')}
-${band('grey', head('Questions people ask') + faq([
+${band('', head('Questions people ask') + faq([
       ['Is Brimcast really free?', 'Yes. There is no paid version, no watermark and no time limit. The code is on GitHub under the GPL license.'],
       ['Do I need an app on the iPhone?', 'No. Brimcast uses Screen Mirroring, which is already in the iPhone’s Control Center.'],
       ['Does sound play on the PC?', 'Yes, the iPhone sends its sound together with the picture.'],
@@ -94,8 +94,8 @@ ${band('', head('Vì sao chiếu iPhone lên máy tính hay bị viền đen?', 
       ['Game và app', 'Hiện đủ mọi mép, không mất nút. Hình kéo cao thêm khoảng 22% để kín màn 16:9.'],
       ['Cầm dọc', 'Hiện trọn màn điện thoại, cao hết màn hình.']
     ]) + '<p style="margin-top:36px;max-width:70ch">Thích kiểu khác thì bấm <kbd>F3</kbd> để đổi giữa Tự động, Vừa khung, Phủ kín và Kéo giãn. Brimcast nhớ riêng lựa chọn cho lúc xem video, chơi game và cầm dọc.</p>')}
-${band('teal', `<div class="two"><div><h2>Điều khiển iPhone bằng chuột và bàn phím</h2><p class="lead" style="margin-top:18px">Bấm lên hình là chạm, kéo là vuốt, gõ bằng bàn phím máy tính. Chỉ cắm cáp một lần để thiết lập, sau đó dùng qua wifi, và có thể copy dán qua lại. Phần này không bắt buộc và cần iOS 27 trở lên.</p><a class="btn" href="/vi/dieu-khien-iphone-tu-may-tinh">Xem cách điều khiển</a></div>${pairs([['Bấm, kéo, lăn chuột', 'Chạm, vuốt, cuộn'], ['Gõ phím', 'Gõ vào ô đang chọn'], ['Chuột phải', 'Về Home'], ['Nút giữa', 'Mở đa nhiệm'], ['Nút hông', 'Quay lại']])}</div>`)}
-${band('grey', head('Chỉnh ở một cửa sổ, hình lên màn bạn chọn') + shot('vi', 'Cửa sổ Brimcast trên Windows: hình xem trước, kiểu hình, chất lượng, màn hình và phần điều khiển iPhone') + facts([
+${band('grey', `<div class="two"><div><h2>Điều khiển iPhone bằng chuột và bàn phím</h2><p class="lead" style="margin-top:18px">Bấm lên hình là chạm, kéo là vuốt, gõ bằng bàn phím máy tính. Chỉ cắm cáp một lần để thiết lập, sau đó dùng qua wifi, và có thể copy dán qua lại. Phần này không bắt buộc và cần iOS 27 trở lên.</p><a class="btn" href="/vi/dieu-khien-iphone-tu-may-tinh">Xem cách điều khiển</a></div>${pairs([['Bấm, kéo, lăn chuột', 'Chạm, vuốt, cuộn'], ['Gõ phím', 'Gõ vào ô đang chọn'], ['Chuột phải', 'Về Home'], ['Nút giữa', 'Mở đa nhiệm'], ['Nút hông', 'Quay lại']])}</div>`)}
+${band('', head('Chỉnh ở một cửa sổ, hình lên màn bạn chọn') + shot('vi', 'Cửa sổ Brimcast trên Windows: hình xem trước, kiểu hình, chất lượng, màn hình và phần điều khiển iPhone') + facts([
       ['Tối đa 4K, 60 fps', 'Brimcast xin mức 4K, còn iPhone quyết định gửi bao nhiêu. App hiện đúng con số nhận được.'],
       ['Wifi yếu vẫn lo được', 'Máy hoặc wifi không theo kịp thì chế độ Tự động xin mức thấp hơn ở lần kết nối sau.'],
       ['Chọn màn hình nào cũng được', 'Chọn màn, độ phân giải và tần số quét. Chiếu xong tự trả về như cũ.'],
@@ -103,12 +103,12 @@ ${band('grey', head('Chỉnh ở một cửa sổ, hình lên màn bạn chọn'
       ['Chỉ đi trong mạng của bạn', 'Hình và tiếng đi thẳng từ iPhone sang máy tính. Brimcast không ghi lại và không tải lên đâu cả.'],
       ['Tự cập nhật', 'Bản mới tự tải về và giữ nguyên cài đặt của bạn.']
     ]))}
-${band('', head('Cách chiếu màn hình iPhone lên máy tính Windows') + steps([
+${band('grey', head('Cách chiếu màn hình iPhone lên máy tính Windows') + steps([
       ['Cài Brimcast lên máy tính', `<a href="${DL}">Tải file cài</a>, chạy rồi mở app.`],
       ['Dùng chung một wifi', 'Cho iPhone và máy tính vào cùng một mạng. Tắt VPN ở cả hai bên.'],
       ['Bật Phản chiếu màn hình', 'Trên iPhone, mở Trung tâm điều khiển, bấm <strong>Phản chiếu màn hình</strong> rồi chọn <strong>Brimcast</strong>.']
     ]) + `<div class="note"><h3>Lần đầu Windows sẽ cảnh báo</h3><p>File cài chưa có chữ ký số nên SmartScreen chặn lại. Bấm <strong>More info</strong>, rồi <strong>Run anyway</strong>. Mỗi bản đều kèm mã SHA-256 để đối chiếu, và <a href="https://github.com/hvuuuu/Brimcast">mã nguồn</a> công khai.</p></div>`, 'install')}
-${band('grey', head('Câu hỏi hay gặp') + faq([
+${band('', head('Câu hỏi hay gặp') + faq([
       ['Có thật sự miễn phí không?', 'Có. Không có bản trả tiền, không đóng dấu lên hình, không giới hạn thời gian. Mã nguồn nằm trên GitHub theo giấy phép GPL.'],
       ['Có phải cài app lên iPhone không?', 'Không. Brimcast dùng Phản chiếu màn hình có sẵn trong Trung tâm điều khiển.'],
       ['Tiếng có phát ra máy tính không?', 'Có, iPhone gửi tiếng cùng với hình.'],

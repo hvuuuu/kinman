@@ -21,7 +21,7 @@ function html(p) {
     {
       '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'Brimcast', url: abs(p.path), description: p.description, inLanguage: ['en', 'vi'],
       applicationCategory: 'MultimediaApplication', operatingSystem: 'Windows 10, Windows 11', isAccessibleForFree: true, license: `${REPO}/blob/main/LICENSE`,
-      downloadUrl: `${REPO}/releases/latest`, image: abs('/icon.png'), screenshot: abs(`/app-${p.lang}.webp`), offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' }, sameAs: [REPO]
+      downloadUrl: `${REPO}/releases/latest`, image: abs('/icon.png'), screenshot: abs(`/app-${p.lang}-light.webp`), offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' }, sameAs: [REPO]
     }
   ] : []
   return `<!DOCTYPE html>
@@ -44,20 +44,23 @@ ${versions.map((v) => `<link rel="alternate" hreflang="${v.lang}" href="${abs(v.
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="${p.key === 'home' ? '#ecce45' : '#5cc3d0'}">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+<script>try { const t = localStorage.theme; if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t } catch {}</script>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon.png">
 <link rel="preload" href="/fonts/latin-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 ${data.map((d) => `<script type="application/ld+json">${JSON.stringify(d).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>
-<body${p.key === 'home' ? '' : ' class="sub"'}>
+<body>
 <a class="skip" href="#main">${t.skip}</a>
 <header class="top"><nav class="in" aria-label="${t.nav}">
 <a class="logo" href="${home.path}"><img src="/icon.svg" width="34" height="34" alt="">Brimcast</a>
 <a class="hide" href="${control.path}"${p === control ? ' aria-current="page"' : ''}>${t.control}</a>
 <a class="hide" href="${REPO}">GitHub</a>
 <a href="${twin.path}" hreflang="${twin.lang}" lang="${twin.lang}">${ui[twin.lang].name}</a>
+<button id="theme" type="button" aria-label="${t.theme}" title="${t.theme}" hidden><svg class="lt" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><svg class="dk" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg></button>
 </nav></header>
 <main id="main">
 ${p.body}
