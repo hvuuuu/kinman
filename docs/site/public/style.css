@@ -14,7 +14,7 @@
   --ink: light-dark(#1d1d1f, #f5f5f7); --soft: light-dark(#5f5f65, #a1a1a6); --act: light-dark(#1d1d1f, #f5f5f7); --act-ink: light-dark(#fff, #1d1d1f); --act-on: light-dark(#48484d, #fff);
   --bezel: light-dark(#1d1d1f, #48484c); --warn: light-dark(#fbeecb, #443613); --warn-ink: light-dark(#4d3800, #fbe7b4); --end: light-dark(#ebebed, #0b0b0c);
 }
-:root[data-theme=light] { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
+:root[data-mode][data-mode=light] { color-scheme: light; } :root[data-mode][data-mode=dark] { color-scheme: dark; }
 * { box-sizing: border-box; min-width: 0; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 24px; }
 body { margin: 0; background: var(--panel); color: var(--ink); font: 17px/1.6 'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif; overflow-x: clip; }
@@ -80,8 +80,8 @@ section.band { padding-block: clamp(64px, 8vw, 112px); }
 .pairs dt { font-weight: 600; }
 
 .shot { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-top: 52px; }
-.dk { display: none; } :root[data-theme=dark] .lt { display: none; } :root[data-theme=dark] .dk { display: block; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .lt { display: none; } :root:not([data-theme=light]) .dk { display: block; } }
+.dk { display: none; } :root[data-mode=dark] .lt { display: none; } :root[data-mode=dark] .dk { display: block; }
+@media (prefers-color-scheme: dark) { :root:not([data-mode]) .lt { display: none; } :root:not([data-mode]) .dk { display: block; } }
 .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 48px; margin-top: 48px; } .facts p { margin-top: 6px; font-size: 16px; color: var(--soft); }
 
 .steps { counter-reset: s; list-style: none; padding: 0; margin-top: 44px; display: grid; gap: 28px; max-width: 820px; }

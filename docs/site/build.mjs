@@ -46,7 +46,7 @@ ${versions.map((v) => `<link rel="alternate" hreflang="${v.lang}" href="${abs(v.
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
-<script>try { const t = localStorage.theme; if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t } catch {}</script>
+<script>{ let t; try { t = localStorage.theme } catch {} document.documentElement.dataset.mode = t === 'light' || t === 'dark' ? t : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light' }</script>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon.png">
 <link rel="preload" href="/fonts/latin-800.woff2" as="font" type="font/woff2" crossorigin>
