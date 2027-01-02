@@ -5,7 +5,7 @@ const download = (label) => `<a class="btn" href="${DL}" data-dl>${label}</a>`
 const SPONSORS = 'https://github.com/sponsors/hvuuuu'
 const KOFI = 'https://ko-fi.com/brimcast'
 // Kênh nào nhận được tiền rồi thì đổi thành true, nút của kênh đó mới hiện. Chưa có kênh nào thì trang tiếng Anh cũng ẩn.
-const open = { [SPONSORS]: false, [KOFI]: false }
+const open = { [SPONSORS]: true, [KOFI]: false }
 const anyOpen = Object.values(open).some(Boolean)
 
 export const ui = {
@@ -177,7 +177,7 @@ ${last('Dùng iPhone mà không cần cầm lên', 'Tải cho Windows', '<a href
   {
     key: 'support', lang: 'en', path: '/support', hidden: !anyOpen,
     title: 'Support Brimcast | Brimcast',
-    description: 'Brimcast is free, with no ads and no paid version. If it is useful to you, you can support it through GitHub Sponsors or Ko-fi.',
+    description: 'Brimcast is free, with no ads and no paid version. If it is useful to you, you can support it with a small donation.',
     body: `<section class="hero"><div class="in"><div><h1>Support Brimcast</h1><p class="lead">Brimcast is free, with no ads. If it is useful to you, a small donation helps keep it fixed, tested on new iOS versions and improving.</p><p class="fine">Donating is optional and doesn’t unlock anything. Everyone already gets the whole app.</p></div></div></section>
 ${band('', ways([
       ['GitHub Sponsors', 'Best if you have a GitHub account. Give once or every month.', SPONSORS, 'Sponsor on GitHub'],
