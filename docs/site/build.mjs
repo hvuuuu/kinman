@@ -44,8 +44,8 @@ ${versions.map((v) => `<link rel="alternate" hreflang="${v.lang}" href="${abs(v.
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#e6eaf0">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141c2c">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
 <script>try { const t = localStorage.theme; if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t } catch {}</script>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon.png">

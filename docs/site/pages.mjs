@@ -15,11 +15,11 @@ export const ui = {
 
 /** Cảnh minh hoạ tự vẽ, 16:9, dùng cho cả màn hình lẫn iPhone */
 const scene = `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-<path fill="#43b3c2" d="M0 0h1600v900H0z"/><path fill="#7fd0d8" d="M0 300h1600v600H0z"/><path fill="#f6e6a2" d="M0 480h1600v420H0z"/><circle cx="420" cy="500" r="120" fill="#fffbe8"/>
-<path fill="#bf4f93" d="M0 610 210 470l170 110 230-190 250 200 190-120 250 130 300-170v470H0z"/><path fill="#8d3a78" d="M610 390l250 200-120-20-60 60-70-90-90 40z"/>
-<path fill="#d14b3b" d="M0 700q260-130 560-30t600-20 440-10v260H0z"/><path fill="#263a63" d="M0 800q320-110 700-20t900-60v180H0z"/>
-<g id="b"><path fill="#e9c93a" d="M1130 90a190 190 0 0 1 190 190c0 110-90 170-140 250h-100c-50-80-140-140-140-250A190 190 0 0 1 1130 90z"/><path fill="#d14b3b" d="M1130 90c-80 0-120 90-120 190 0 110 40 170 70 250h100c30-80 70-140 70-250 0-100-40-190-120-190z"/><path fill="#eef2f9" d="M1130 90c-30 0-45 90-45 190 0 110 15 170 25 250h40c10-80 25-140 25-250 0-100-15-190-45-190z"/><path stroke="#17233b" stroke-width="5" d="m1084 530 14 52m78-52-14 52"/><path fill="#17233b" d="M1092 580h76l-8 50h-60z"/></g>
-<g transform="translate(365 205) scale(.34)"><path fill="#2f52ad" d="M1130 90a190 190 0 0 1 190 190c0 110-90 170-140 250h-100c-50-80-140-140-140-250A190 190 0 0 1 1130 90z"/><path fill="#eef2f9" d="M1130 90c-60 0-90 90-90 190 0 110 30 170 50 250h80c20-80 50-140 50-250 0-100-30-190-90-190z"/><path fill="#17233b" d="M1092 575h76l-8 50h-60z"/></g>
+<path fill="#4f86e8" d="M0 0h1600v900H0z"/><path fill="#9dc0fa" d="M0 300h1600v600H0z"/><path fill="#ffdcc2" d="M0 480h1600v420H0z"/><circle cx="420" cy="500" r="120" fill="#ffffff"/>
+<path fill="#8fa3dc" d="M0 610 210 470l170 110 230-190 250 200 190-120 250 130 300-170v470H0z"/><path fill="#7389c9" d="M610 390l250 200-120-20-60 60-70-90-90 40z"/>
+<path fill="#4c64b0" d="M0 700q260-130 560-30t600-20 440-10v260H0z"/><path fill="#25366b" d="M0 800q320-110 700-20t900-60v180H0z"/>
+<g id="b"><path fill="#ff7d5c" d="M1130 90a190 190 0 0 1 190 190c0 110-90 170-140 250h-100c-50-80-140-140-140-250A190 190 0 0 1 1130 90z"/><path fill="#ff7d5c" d="M1130 90c-80 0-120 90-120 190 0 110 40 170 70 250h100c30-80 70-140 70-250 0-100-40-190-120-190z"/><path fill="#ffffff" d="M1130 90c-30 0-45 90-45 190 0 110 15 170 25 250h40c10-80 25-140 25-250 0-100-15-190-45-190z"/><path stroke="#17233b" stroke-width="5" d="m1084 530 14 52m78-52-14 52"/><path fill="#17233b" d="M1092 580h76l-8 50h-60z"/></g>
+<g transform="translate(365 205) scale(.34)"><path fill="#ffd166" d="M1130 90a190 190 0 0 1 190 190c0 110-90 170-140 250h-100c-50-80-140-140-140-250A190 190 0 0 1 1130 90z"/><path fill="#ffffff" d="M1130 90c-60 0-90 90-90 190 0 110 30 170 50 250h80c20-80 50-140 50-250 0-100-30-190-90-190z"/><path fill="#17233b" d="M1092 575h76l-8 50h-60z"/></g>
 <path fill="#fff" opacity=".4" d="M60 842h1480v8H60z"/><path fill="#fff" d="M60 842h560v8H60z"/><circle cx="620" cy="846" r="15" fill="#fff"/></svg>`
 
 const demo = (t) => `<fieldset class="demo"><div class="set" role="img" aria-label="${t.alt}"><div class="screen">${scene}</div><div class="foot"></div><div class="handset">${scene.replace(' id="b"', '')}</div></div>

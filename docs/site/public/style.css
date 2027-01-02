@@ -7,12 +7,12 @@
 @font-face { font-family: 'Be Vietnam Pro'; font-weight: 800; font-display: swap; src: url(/fonts/latin-800.woff2) format('woff2'); unicode-range: U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-304, U+308-309, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215; }
 @font-face { font-family: 'Be Vietnam Pro'; font-weight: 800; font-display: swap; src: url(/fonts/vietnamese-800.woff2) format('woff2'); unicode-range: U+D, U+20, U+A0, U+102-103, U+110-111, U+128-129, U+168-169, U+1A0-1A1, U+1AF-1B0, U+300-301, U+303-304, U+306, U+308-309, U+31B, U+323, U+1EA0-1EF9, U+20AB; }
 @font-face { font-family: 'Be Vietnam Pro'; font-weight: 800; font-display: swap; src: url(/fonts/latin-ext-800.woff2) format('woff2'); unicode-range: U+D, U+20, U+A0, U+100-107, U+10A-113, U+116-11B, U+11E-121, U+126-12B, U+12E-130, U+139-13A, U+13D-13E, U+141-144, U+147-148, U+14C-14D, U+150-151, U+154-155, U+158-15B, U+15E-16B, U+16E-17E, U+1A0-1A1, U+1AF-1B0, U+1E6-1E7, U+2C7, U+300-301, U+303-304, U+306-30C, U+31B, U+323, U+327-328, U+1E20-1E21, U+1E80-1E85, U+1E9E, U+1EF2-1EF9, U+2020, U+20AB; }
-/* Cùng bảng màu với app: màu vỏ màn hình, một màu xanh để bấm. Màu rực chỉ nằm trong hình. */
+/* Trắng đen, để màu chỉ nằm trong hình. Vu chọn bảng màu này. */
 :root {
   color-scheme: light dark;
-  --case: light-dark(#e6eaf0, #141c2c); --panel: light-dark(#f5f7fa, #1c2639); --line: light-dark(#c5cedb, #37445c);
-  --ink: light-dark(#17233b, #e8edf6); --soft: light-dark(#4b5973, #a3b0c7); --act: light-dark(#2747b8, #8ea8ff); --act-ink: light-dark(#fff, #0f1830); --act-on: light-dark(#1d3690, #b3c5ff);
-  --bezel: light-dark(#17233b, #4a5975); --warn: light-dark(#fbeecb, #443613); --warn-ink: light-dark(#4d3800, #fbe7b4); --end: light-dark(#dbe1ea, #0e1523);
+  --case: light-dark(#fff, #000); --panel: light-dark(#f5f5f7, #161617); --line: light-dark(#d2d2d7, #3a3a3d);
+  --ink: light-dark(#1d1d1f, #f5f5f7); --soft: light-dark(#5f5f65, #a1a1a6); --act: light-dark(#1d1d1f, #f5f5f7); --act-ink: light-dark(#fff, #1d1d1f); --act-on: light-dark(#48484d, #fff);
+  --bezel: light-dark(#1d1d1f, #48484c); --warn: light-dark(#fbeecb, #443613); --warn-ink: light-dark(#4d3800, #fbe7b4); --end: light-dark(#ebebed, #0b0b0c);
 }
 :root[data-theme=light] { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
 * { box-sizing: border-box; min-width: 0; }
@@ -56,7 +56,7 @@ kbd { font: inherit; font-size: .88em; font-weight: 600; border: 1.5px solid cur
 .demo:has(#sent:checked) .screen svg { transform: scale(.818); animation: none; }
 .foot { width: 24%; height: clamp(18px, 2.6vw, 34px); margin-inline: auto; background: var(--bezel); clip-path: polygon(28% 0, 72% 0, 78% 72%, 100% 72%, 100% 100%, 0 100%, 0 72%, 22% 72%); }
 .set { position: relative; }
-.handset { position: absolute; left: -3%; bottom: -2%; width: 31%; aspect-ratio: 2868/1320; background: #000; border-radius: 12% / 26%; padding: 0 2.82%; border: 4px solid #f5f7fa; outline: 2px solid #17233b; overflow: hidden; }
+.handset { position: absolute; left: -3%; bottom: -2%; width: 31%; aspect-ratio: 2868/1320; background: #000; border-radius: 12% / 26%; padding: 0 2.82%; border: 4px solid #f5f7fa; outline: 2px solid #1d1d1f; overflow: hidden; }
 .pickers { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 20px; margin-top: 20px; }
 .seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .seg label { position: relative; display: flex; align-items: center; min-height: 44px; padding: 0 18px; font-weight: 600; font-size: 15px; cursor: pointer; }
