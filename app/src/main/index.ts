@@ -204,6 +204,7 @@ async function main(): Promise<void> {
   let controlIdle: NodeJS.Timeout | undefined
   let controlToast: NodeJS.Timeout | undefined
   let sentControl = ''
+  let clicked = false      // đã có cú bấm nào từ cửa sổ hình chưa, chỉ để ghi nhật ký
   let sentShare = false
   let clipsSent = 0
   const clips = new ClipShare({
@@ -235,6 +236,9 @@ async function main(): Promise<void> {
     if (state.settings.clipboard !== sentShare) { sentShare = state.settings.clipboard; clips.forget(); control.send({ cmd: 'clipboard', on: sentShare }) }
     const mirroring = state.phase === 'streaming' && !state.demo
     if (state.settings.control && mirroring) {
+      // lần chiếu mới mà vẫn giữ đường điều khiển của lần trước thì iPhone có thể lặng lẽ bỏ qua chạm: nối lại từ đầu như lần đầu.
+      // Phần điều khiển báo idle xong là xuống dòng dưới nối tiếp
+      if (controlIdle && (c.phase === 'on' || c.phase === 'connecting')) { log('điều khiển: lần chiếu mới, nối lại'); c.phase = 'connecting'; c.step = 'start'; c.paused = false; control.send({ cmd: 'disconnect' }) }
       clearTimeout(controlIdle); controlIdle = undefined
       if (c.phase === 'idle' && c.phone !== null && !c.error) { c.phase = 'connecting'; c.step = 'start'; c.paused = false; tellControl(); control.send({ cmd: 'clipboard', on: sentShare }); control.send({ cmd: 'connect' }) }
     } else if (c.phase === 'connecting' || c.phase === 'on') {
@@ -244,7 +248,7 @@ async function main(): Promise<void> {
     }
     // 2: chuột phím ở Windows nhưng người này có dùng điều khiển, nên phím chữ không được đổi gì trong app
     const on = c.phase === 'on' && !c.paused && mirroring ? '1' : controlInUse(state) ? '2' : '0'
-    if (on !== sentControl) { sentControl = on; engine.send('control', on) }
+    if (on !== sentControl) { sentControl = on; clicked = false; log(`chuột phím: ${on === '1' ? 'iPhone' : on === '2' ? `Windows${c.paused ? ' (tạm dừng)' : ''}` : 'không dùng'}`); engine.send('control', on) }
     void shareClip()
   }
   function tellControl(): void {
@@ -285,7 +289,7 @@ async function main(): Promise<void> {
   function toggleControl(): void {
     const c = state.control
     if (!c.available || c.phase === 'setup') return
-    if (c.phase === 'on') { c.paused = !c.paused; tellControl(); syncControl(); push() }
+    if (c.phase === 'on') { c.paused = !c.paused; if (!c.paused) control.send({ cmd: 'refresh' }); tellControl(); syncControl(); push() }
     else if (c.phone === null) { c.error = 'not-paired'; tellControl(); push() }
     else if (c.phase === 'connecting') { tellControl(); push() }
     else { c.error = null; if (state.settings.control) { syncControl(); push() } else void apply({ control: true }) }
@@ -297,7 +301,7 @@ async function main(): Promise<void> {
   let ticks = 0
   function onEvent(e: EngineEvent): void {
     // trước dòng ghi nhật ký: phím người dùng gõ không được lưu lại
-    if (e.ev === 'touch' || e.ev === 'wheel' || e.ev === 'keys' || e.ev === 'action') { const { ev, ...m } = e; control.send({ cmd: ev, ...m }); return }
+    if (e.ev === 'touch' || e.ev === 'wheel' || e.ev === 'keys' || e.ev === 'action') { if (e.ev === 'touch' && !clicked) { clicked = true; log('chuột phím: cửa sổ hình nhận cú bấm đầu tiên') } const { ev, ...m } = e; control.send({ cmd: ev, ...m }); return }
     if (e.ev !== 'stats') log(`@ ${JSON.stringify(e.ev === 'pin' ? { ev: e.ev } : e)}`)
     switch (e.ev) {
       case 'ready': clearTimeout(slowStart); state.phase = 'waiting'; syncControl(); push(); updater.resume(); break

@@ -331,6 +331,7 @@ def server_class():
 
     class Server(ss.ScreenStreamServer):
         rotation = 0
+        touches = 0  # số lần đặt tay đã gửi, để đọc nhật ký biết chạm có đi tới iPhone không
 
         def _refuse_request(self, headers):
             return b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
@@ -344,16 +345,30 @@ def server_class():
             handler = {"/touch": self._handle_touch, "/key": self._handle_key, "/button": self._handle_button}[path]
             data = json.dumps(body).encode()
             for last in (False, True):
+                # Đang mở lại luồng hình thì đợi: mở cổng chạm trước khi luồng mới chạy thì iPhone lặng lẽ bỏ mọi cú chạm,
+                # trong khi nút Home (cổng khác) vẫn ăn
+                async with self._stream_lock:
+                    pass
                 try:
                     code, answer = await asyncio.wait_for(handler(data), 5)
                     if code != 200:
                         log.warning("%s -> %d %s", path, code, answer.decode("utf-8", "replace"))
+                    elif path == "/touch" and body.get("type") == "release":
+                        self.touches += 1
                     return
                 except Exception:
                     log.warning("%s failed", path, exc_info=True)
                     if last:
                         return
                     await self._stop_hid()  # cổng cũ hỏng: lần sau tự mở cổng mới
+
+        async def refresh(self) -> None:
+            """Mở lại luồng hình và cổng chạm, khi người dùng thấy bấm không ăn."""
+            log.info("refresh, touches sent: %d", self.touches)
+            try:
+                await asyncio.wait_for(self._ensure_fresh_stream(force=True), 10)
+            except Exception:
+                log.warning("refresh failed", exc_info=True)
 
         def stuck(self) -> bool:
             """Đã tự mở lại luồng hình hết số lần cho phép mà iPhone vẫn im."""
@@ -375,6 +390,8 @@ class Helper:
         self.saved = self.load()
         self.task: asyncio.Task | None = None
         self.hands: Hands | None = None
+        self.refresh = None  # mở lại luồng hình của phiên đang chạy
+        self.refreshing: asyncio.Task | None = None
         self.phase = "idle"
         self.share = False  # copy dán chung
         self.board: Board | None = None
@@ -403,6 +420,9 @@ class Helper:
         if cmd in ("touch", "wheel", "keys", "action"):
             if self.hands:
                 self.hands.handle(m)
+        elif cmd == "refresh":
+            if self.hands and self.refresh:
+                self.refreshing = asyncio.create_task(self.refresh())
         elif cmd == "clipboard":
             self.share = bool(m.get("on"))
         elif cmd == "copy":
@@ -546,6 +566,7 @@ class Helper:
         serving = asyncio.create_task(server.serve())
         hands = Hands(server.act, lambda: server.rotation)
         sending = asyncio.create_task(hands.run())
+        self.refresh = getattr(server, "refresh", None)
         began = time.monotonic()
         try:
             while True:
@@ -566,7 +587,12 @@ class Helper:
                     await self.sync_board(rsd)
         finally:
             self.hands = None
+            log.info("touches sent: %s, last packet %.1f s ago", getattr(server, "touches", "?"), time.monotonic() - server._last_packet_t)
             hands.release()
+            self.refresh = None
+            if self.refreshing:
+                self.refreshing.cancel()
+                self.refreshing = None
             await self.drop_board()
             with contextlib.suppress(Exception):  # gửi nốt lệnh nhả tay
                 async with asyncio.timeout(1):
