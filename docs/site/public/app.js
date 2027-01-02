@@ -11,15 +11,21 @@ for (const a of document.querySelectorAll('[data-dl]')) a.addEventListener('clic
 })
 // Đã tự bấm đổi hình thì không chạy lại đoạn mở màn
 document.querySelector('.demo')?.addEventListener('change', (e) => e.currentTarget.classList.add('touched'))
-// Sáng, tối: mặc định theo hệ thống. Bấm là đổi và nhớ trên máy người xem; đổi về trùng với hệ thống thì lại đi theo hệ thống
-const root = document.documentElement
-const system = () => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-const button = document.getElementById('theme')
-button.hidden = false
-button.addEventListener('click', () => {
-  const next = (root.dataset.theme ?? system()) === 'dark' ? 'light' : 'dark'
-  const follow = next === system()
-  if (follow) delete root.dataset.theme
-  else root.dataset.theme = next
-  try { if (follow) localStorage.removeItem('theme'); else localStorage.theme = next } catch {}
-})
+// Sáng, tối: mặc định theo hệ thống. Bấm là đổi và nhớ trên máy người xem; đổi về trùng với hệ thống thì lại đi theo hệ thống.
+// Dùng data-mode riêng của trang, vì data-theme hay bị khung xem trước ghi đè làm nút bấm không ăn.
+{
+  const root = document.documentElement
+  const dark = matchMedia('(prefers-color-scheme: dark)')
+  const system = () => (dark.matches ? 'dark' : 'light')
+  let chosen = null
+  try { chosen = localStorage.theme ?? null } catch {}
+  const button = document.getElementById('theme')
+  button.hidden = false
+  button.addEventListener('click', () => {
+    const next = root.dataset.mode === 'dark' ? 'light' : 'dark'
+    root.dataset.mode = next
+    chosen = next === system() ? null : next
+    try { if (chosen) localStorage.theme = chosen; else localStorage.removeItem('theme') } catch {}
+  })
+  dark.addEventListener('change', () => { if (!chosen) root.dataset.mode = system() })
+}
