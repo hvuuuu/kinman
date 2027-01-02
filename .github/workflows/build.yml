@@ -104,6 +104,8 @@ jobs:
         working-directory: app
         env: { ELECTRON_BUILDER_COMPRESSION_LEVEL: '1' }
         run: npm run dist:zip
+      - name: Mã nguồn các thành phần GPL và LGPL, đính kèm bản phát hành
+        run: python -X utf8 scripts/source_bundle.py app/dist/Brimcast-third-party-source.zip
       - name: Phần điều khiển iPhone trong gói
         shell: pwsh
         run: |

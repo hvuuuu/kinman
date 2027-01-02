@@ -11,6 +11,7 @@ extraResources:
   - { from: ../samples, to: samples }
   - { from: ../LICENSE, to: LICENSE.txt }
   - { from: ../THIRD-PARTY.md, to: THIRD-PARTY.md }
+  - { from: ../licenses/LGPL-2.1.txt, to: LGPL-2.1.txt }
 win:
   artifactName: Brimcast-Portable-${version}.${ext}
   icon: build/icon.ico
