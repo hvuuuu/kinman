@@ -15,7 +15,9 @@ function html(p) {
   const twin = pages.find((x) => x.key === p.key && x.lang !== p.lang)
   const home = pages.find((x) => x.key === 'home' && x.lang === p.lang)
   const control = pages.find((x) => x.key === 'control' && x.lang === p.lang)
-  const versions = [p, twin]
+  const support = pages.find((x) => x.key === 'support' && x.lang === p.lang)
+  const versions = twin ? [p, twin] : [p]
+  const other = twin ?? pages.find((x) => x.key === 'home' && x.lang !== p.lang)
   const data = p.key === 'home' ? [
     { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Brimcast', url: abs('/') },
     {
@@ -31,9 +33,9 @@ function html(p) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(p.title)}</title>
 <meta name="description" content="${esc(p.description)}">
-<link rel="canonical" href="${abs(p.path)}">
+${p.noindex ? '<meta name="robots" content="noindex">\n' : ''}<link rel="canonical" href="${abs(p.path)}">
 ${versions.map((v) => `<link rel="alternate" hreflang="${v.lang}" href="${abs(v.path)}">`).join('\n')}
-<link rel="alternate" hreflang="x-default" href="${abs(versions.find((v) => v.lang === 'en').path)}">
+${twin ? `<link rel="alternate" hreflang="x-default" href="${abs(versions.find((v) => v.lang === 'en').path)}">` : ''}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Brimcast">
 <meta property="og:title" content="${esc(p.title)}">
@@ -59,7 +61,8 @@ ${data.map((d) => `<script type="application/ld+json">${JSON.stringify(d).replac
 <a class="logo" href="${home.path}"><img src="/icon.svg" width="34" height="34" alt="">Brimcast</a>
 <a class="hide" href="${control.path}"${p === control ? ' aria-current="page"' : ''}>${t.control}</a>
 <a class="hide" href="${REPO}">GitHub</a>
-<a href="${twin.path}" hreflang="${twin.lang}" lang="${twin.lang}">${ui[twin.lang].name}</a>
+${support ? `<a class="hide" href="${support.path}"${p === support ? ' aria-current="page"' : ''}>${t.support}</a>` : ''}
+<a href="${other.path}" hreflang="${other.lang}" lang="${other.lang}">${ui[other.lang].name}</a>
 <button id="theme" type="button" aria-label="${t.theme}" title="${t.theme}" hidden><svg class="lt" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><svg class="dk" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg></button>
 </nav></header>
 <main id="main">
@@ -68,6 +71,7 @@ ${p.body}
 <footer><div class="in">
 <ul>
 <li><a href="${control.path}">${t.control}</a></li>
+${support ? `<li><a href="${support.path}">${t.support}</a></li>` : ''}
 <li><a href="${REPO}">${t.source}</a></li>
 <li><a href="${REPO}/releases">${t.releases}</a></li>
 <li><a href="${REPO}/issues">${t.report}</a></li>
@@ -91,7 +95,7 @@ for (const p of pages) {
 writeFileSync(join(out, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`)
 writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-${pages.map((p) => `<url><loc>${abs(p.path)}</loc>${pages.filter((x) => x.key === p.key).map((x) => `<xhtml:link rel="alternate" hreflang="${x.lang}" href="${abs(x.path)}"/>`).join('')}</url>`).join('\n')}
+${pages.filter((p) => !p.noindex).map((p) => `<url><loc>${abs(p.path)}</loc>${pages.filter((x) => x.key === p.key && !x.noindex).map((x) => `<xhtml:link rel="alternate" hreflang="${x.lang}" href="${abs(x.path)}"/>`).join('')}</url>`).join('\n')}
 </urlset>
 `)
 console.log(`${pages.length} trang, địa chỉ ${SITE}`)

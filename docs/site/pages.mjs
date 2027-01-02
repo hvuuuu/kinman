@@ -2,13 +2,19 @@
 const DL = 'https://github.com/hvuuuu/Brimcast/releases/latest'
 const download = (label) => `<a class="btn" href="${DL}" data-dl>${label}</a>`
 
+const SPONSORS = 'https://github.com/sponsors/hvuuuu'
+const KOFI = 'https://ko-fi.com/brimcast'
+// Kênh nào nhận được tiền rồi thì đổi thành true, nút của kênh đó mới hiện. Chưa có kênh nào thì trang tiếng Anh cũng ẩn.
+const open = { [SPONSORS]: false, [KOFI]: false }
+const anyOpen = Object.values(open).some(Boolean)
+
 export const ui = {
   en: {
-    name: 'English', locale: 'en_US', skip: 'Skip to content', nav: 'Main', theme: 'Switch between light and dark', control: 'Control iPhone from PC', source: 'Source code', releases: 'All versions', report: 'Report a problem', privacy: 'Privacy',
+    name: 'English', locale: 'en_US', skip: 'Skip to content', nav: 'Main', theme: 'Switch between light and dark', control: 'Control iPhone from PC', source: 'Source code', releases: 'All versions', report: 'Report a problem', privacy: 'Privacy', support: 'Support Brimcast',
     legal: 'Brimcast is free software under the GPL-3.0-or-later license. It is not affiliated with Apple. AirPlay and iPhone are trademarks of Apple Inc.'
   },
   vi: {
-    name: 'Tiếng Việt', locale: 'vi_VN', skip: 'Tới nội dung', nav: 'Chính', theme: 'Đổi giao diện sáng, tối', control: 'Điều khiển iPhone từ máy tính', source: 'Mã nguồn', releases: 'Các phiên bản', report: 'Báo lỗi', privacy: 'Quyền riêng tư',
+    name: 'Tiếng Việt', locale: 'vi_VN', skip: 'Tới nội dung', nav: 'Chính', theme: 'Đổi giao diện sáng, tối', control: 'Điều khiển iPhone từ máy tính', source: 'Mã nguồn', releases: 'Các phiên bản', report: 'Báo lỗi', privacy: 'Quyền riêng tư', support: 'Ủng hộ Brimcast',
     legal: 'Brimcast là phần mềm tự do theo giấy phép GPL-3.0-or-later, không liên quan tới Apple. AirPlay và iPhone là nhãn hiệu của Apple Inc.'
   }
 }
@@ -33,9 +39,11 @@ const faq = (list) => `<div class="faq">${list.map(([a, b]) => `<div><h3>${a}</h
 const band = (cls, body, id = '') => `<section class="band ${cls}"${id ? ` id="${id}"` : ''}><div class="in">${body}</div></section>`
 const head = (h, p = '') => `<div class="head"><h2>${h}</h2>${p ? `<p class="lead">${p}</p>` : ''}</div>`
 const shot = (lang, alt) => `<div class="shot">${[['lt', 'light'], ['dk', 'dark']].map(([c, v]) => `<img class="${c}" src="/app-${lang}-${v}.webp" width="2080" height="1480" loading="lazy" alt="${alt}">`).join('')}</div>`
+const ways = (list) => `<div class="ways">${list.filter((w) => open[w[2]]).map(([a, b, href, label]) => `<div><h2>${a}</h2><p>${b}</p><a class="btn" href="${href}">${label}</a></div>`).join('')}</div>`
+const bank = (t) => `<div class="bank"><img src="/vietqr.svg" width="450" height="450" alt="${t.alt}"><div><h2>${t.title}</h2><p>${t.text}</p></div></div>`
 const last = (h, label, more) => `<section class="band end last"><div class="in"><h2>${h}</h2><div class="get">${download(label)}${more}</div></div></section>`
 
-export const pages = [
+const all = [
   {
     key: 'home', lang: 'en', path: '/',
     title: 'Mirror iPhone to PC without black bars, free | Brimcast',
@@ -165,5 +173,38 @@ ${band('', head('Nên biết trước khi bật') + faq([
       ['iPhone chưa lên iOS 27', 'Vẫn chiếu màn hình lên máy tính được. Chỉ phần điều khiển cần iOS 27.']
     ]))}
 ${last('Dùng iPhone mà không cần cầm lên', 'Tải cho Windows', '<a href="/vi">Xem thêm về Brimcast</a>')}`
+  },
+  {
+    key: 'support', lang: 'en', path: '/support', hidden: !anyOpen,
+    title: 'Support Brimcast | Brimcast',
+    description: 'Brimcast is free, with no ads and no paid version. If it is useful to you, you can support it through GitHub Sponsors or Ko-fi.',
+    body: `<section class="hero"><div class="in"><div><h1>Support Brimcast</h1><p class="lead">Brimcast is free, with no ads. If it is useful to you, a small donation helps keep it fixed, tested on new iOS versions and improving.</p><p class="fine">Donating is optional and doesn’t unlock anything. Everyone already gets the whole app.</p></div></div></section>
+${band('', ways([
+      ['GitHub Sponsors', 'Best if you have a GitHub account. Give once or every month.', SPONSORS, 'Sponsor on GitHub'],
+      ['Ko-fi', 'No GitHub account needed. Give once, any amount you like.', KOFI, 'Donate on Ko-fi']
+    ]))}
+${band('grey', head('Other ways to help') + facts([
+      ['Tell someone', 'Share Brimcast with a friend who watches iPhone videos on a PC.'],
+      ['Report a problem', 'A clear <a href="https://github.com/hvuuuu/Brimcast/issues">bug report</a> is worth a lot.'],
+      ['Leave a star', 'A star on <a href="https://github.com/hvuuuu/Brimcast">GitHub</a> helps other people find the app.']
+    ]))}`
+  },
+  {
+    key: 'support', lang: 'vi', path: '/vi/ung-ho', noindex: true,
+    title: 'Ủng hộ Brimcast | Brimcast',
+    description: 'Brimcast miễn phí, không quảng cáo, không có bản trả tiền. Thấy hữu ích thì bạn có thể ủng hộ app.',
+    body: `<section class="hero"><div class="in"><div><h1>Ủng hộ Brimcast</h1><p class="lead">Brimcast miễn phí và không có quảng cáo. Nếu app giúp được bạn, một khoản nhỏ sẽ giúp mình sửa lỗi, thử với các bản iOS mới và làm app tốt hơn.</p><p class="fine">Ủng hộ là tuỳ bạn và không mở khoá thêm gì. Ai cũng đang dùng bản đầy đủ rồi.</p></div></div></section>
+${band('', bank({ title: 'Chuyển khoản bằng mã VietQR', text: 'Mở app ngân hàng bất kỳ và quét mã, số tiền tuỳ bạn. Đang xem trên điện thoại thì chụp màn hình rồi chọn ảnh đó trong app ngân hàng.', alt: 'Mã VietQR để chuyển khoản ủng hộ Brimcast' }))}
+${anyOpen ? band('grey', ways([
+      ['Ko-fi', 'Trả bằng PayPal, hợp khi bạn ở nước ngoài.', KOFI, 'Ủng hộ qua Ko-fi'],
+      ['GitHub Sponsors', 'Cho ai có tài khoản GitHub. Một lần hoặc hằng tháng.', SPONSORS, 'Ủng hộ qua GitHub']
+    ])) : ''}
+${band(anyOpen ? '' : 'grey', head('Cách khác để giúp') + facts([
+      ['Kể cho bạn bè', 'Chia sẻ Brimcast cho người hay xem video iPhone trên máy tính.'],
+      ['Báo lỗi', 'Một <a href="https://github.com/hvuuuu/Brimcast/issues">báo lỗi</a> rõ ràng giúp được rất nhiều.'],
+      ['Tặng một sao', 'Sao trên <a href="https://github.com/hvuuuu/Brimcast">GitHub</a> giúp người khác tìm thấy app.']
+    ]))}`
   }
 ]
+
+export const pages = all.filter((p) => !p.hidden)
